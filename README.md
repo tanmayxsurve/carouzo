@@ -72,7 +72,7 @@ npm run cf:build               # builds .open-next/worker.js
 npm run cf:preview             # build + wrangler dev preview on Workers runtime
 ```
 
-Follow **DEPLOYMENT.md** for the full go-live checklist (production Clerk keys, custom domain, secrets, verification).
+Follow **DEPLOYMENT.md** for the full go-live checklist (production Clerk keys, custom domain, secrets, verification). It also documents the interim **anonymous deploy** (no domain needed): deploy to `*.workers.dev` without Clerk keys — generation and stock search work, carousels stay in the browser, and the cloud APIs stay locked.
 
 Deploying to `*.workers.dev` or a custom domain needs a **production Clerk instance** (dev keys are localhost-only): switch to production in the Clerk dashboard, then provide the secrets/vars to the worker:
 

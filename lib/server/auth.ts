@@ -9,16 +9,20 @@ export function clerkConfigured(): boolean {
 /**
  * Resolves the signed-in Clerk user id.
  *
- * - Production: requires Clerk and a signed-in session.
- * - Local dev: if CAROUZO_DEV_USER is set, uses it for testing cloud routes
- *   without a browser session. Without Clerk keys, falls back to "local-dev".
+ * - With Clerk configured: returns the session's user id.
+ * - Without Clerk (anonymous mode): returns "local-dev" so generation and
+ *   stock search still work with no accounts (e.g. interim workers.dev
+ *   deployment before a domain / Clerk production exist). The D1/R2 cloud
+ *   APIs are blocked separately in `requireUserAndDb`.
+ * - Local dev: CAROUZO_DEV_USER overrides everything for testing without a
+ *   browser session (never set it in production).
  */
 export async function getCurrentUserId(): Promise<string | null> {
   if (process.env.NODE_ENV !== "production" && process.env.CAROUZO_DEV_USER) {
     return process.env.CAROUZO_DEV_USER;
   }
   if (!clerkConfigured()) {
-    return process.env.NODE_ENV !== "production" ? "local-dev" : null;
+    return "local-dev";
   }
   try {
     const { userId } = await auth();

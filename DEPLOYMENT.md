@@ -3,7 +3,41 @@
 How to take the app from the repo to a live worker. Everything is already wired
 in `wrangler.jsonc` (worker name `carouzo`, D1 `carouzo-db`, R2 `carouzo-uploads`).
 
-## Before you start
+**Current status: deployed in anonymous mode** at
+`https://carouzo.survextanmay.workers.dev` (no domain, no Clerk yet). See
+"Interim deploy without a domain" below; follow the rest of this file when the
+domain + production Clerk keys are ready.
+
+## Interim deploy without a domain (no Clerk)
+
+Until a custom domain and Clerk production keys exist, deploy in **anonymous
+mode**: AI generation and stock photo search work (Gemini/Unsplash secrets),
+everything else stays in the visitor's browser (localStorage/editor/export),
+and the D1/R2 cloud APIs are disabled so no data leaks. Clerk keys must be
+absent from the bundle — they're dev-only and only work on localhost anyway.
+
+```bash
+# 1. API keys as worker secrets (once, values never printed):
+#    grep the value from .env.local and pipe it, e.g.:
+grep '^GEMINI_API_KEY=' .env.local | cut -d= -f2- | tr -d '\r' | npx wrangler secret put GEMINI_API_KEY
+grep '^UNSPLASH_ACCESS_KEY=' .env.local | cut -d= -f2- | tr -d '\r' | npx wrangler secret put UNSPLASH_ACCESS_KEY
+
+# 2. Stash dev Clerk keys so the bundle builds without them, deploy, restore:
+mv .env.local .env.local.dev
+npm run cf:deploy
+mv .env.local.dev .env.local
+
+# 3. After deploy, set the canonical URL (robots/sitemap):
+printf '%s' 'https://carouzo.survextanmay.workers.dev' | npx wrangler secret put NEXT_PUBLIC_SITE_URL
+```
+
+Anonymous mode is implemented in code: `getCurrentUserId()` returns `local-dev`
+when Clerk isn't configured, `requireUserAndDb()` refuses with 503, and the
+monthly quota is skipped for the shared anonymous id (per-IP rate limits still
+apply). When Clerk + a domain are ready, just drop the production keys into the
+deploy and the same bundle switches to cloud mode automatically.
+
+## Before you start (cloud mode)
 
 - [ ] You're logged in: `npx wrangler login`
 - [ ] The remote D1 schema is applied: `npm run db:migrate:remote`

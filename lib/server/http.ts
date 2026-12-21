@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { D1Database } from "@cloudflare/workers-types";
+import { clerkConfigured, getCurrentUserId } from "./auth";
 import { getBindings } from "./cloudflare";
-import { getCurrentUserId } from "./auth";
 
 export function apiError(status: number, error: string, message: string) {
   return NextResponse.json({ error, message }, { status });
@@ -38,6 +38,18 @@ export async function requireUserAndDb(): Promise<
   | { ok: true; userId: string; db: D1Database }
   | { ok: false; response: NextResponse }
 > {
+  // Anonymous mode (no Clerk keys): the client never calls the cloud APIs, so
+  // keep the shared D1/R2 data unreachable instead of exposing an open bucket.
+  if (!clerkConfigured()) {
+    return {
+      ok: false,
+      response: apiError(
+        503,
+        "not_configured",
+        "Accounts aren't enabled on this deployment yet."
+      ),
+    };
+  }
   const userId = await getCurrentUserId();
   if (!userId) {
     return {

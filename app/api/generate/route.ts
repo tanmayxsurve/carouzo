@@ -170,9 +170,10 @@ export async function POST(req: Request) {
   }
 
   const { DB } = await getBindings();
+  const isAnonymous = userId === "local-dev";
   const parsedLimit = Number(process.env.FREE_MONTHLY_GENERATIONS);
   const monthlyLimit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : 30;
-  if (DB) {
+  if (DB && !isAnonymous) {
     try {
       const used = await getMonthlyGenerations(DB, userId);
       if (used >= monthlyLimit) {
@@ -261,7 +262,7 @@ export async function POST(req: Request) {
       slides: clean.slides,
       imagesSkipped,
     };
-    if (DB) {
+    if (DB && !isAnonymous) {
       try {
         await incrementMonthlyGenerations(DB, userId);
       } catch (err) {
