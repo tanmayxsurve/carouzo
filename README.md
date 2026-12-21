@@ -34,7 +34,7 @@ Open http://localhost:3000. The app works without any keys: use **"Or start from
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | For AI generation | Google AI Studio key (`https://aistudio.google.com/apikey`). Server-side only. |
-| `GEMINI_MODEL` | No | Override the model (default `gemini-2.5-flash`). |
+| `GEMINI_MODEL` | No | Override the model (default `gemini-3.5-flash-lite`). |
 | `UNSPLASH_ACCESS_KEY` | For stock photo search | Unsplash developer Access Key (`https://unsplash.com/developers`). Uploads work without it. |
 
 Without `GEMINI_API_KEY` the generate endpoint returns a friendly "not configured" message. Without `UNSPLASH_ACCESS_KEY` the stock search shows a hint and uploads still work.
