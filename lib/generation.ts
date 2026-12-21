@@ -22,9 +22,10 @@ export const TONES = [
 
 export const generateRequestSchema = z
   .object({
-    mode: z.enum(["topic", "text"]),
+    mode: z.enum(["topic", "text", "url"]),
     topic: z.string().trim().max(300).optional(),
     text: z.string().trim().max(6000).optional(),
+    url: z.string().trim().max(2000).optional(),
     platform: z.enum(["instagram", "linkedin"]),
     slideCount: z.number().int().min(4).max(10),
     tone: z.string().max(32).optional(),
@@ -43,6 +44,16 @@ export const generateRequestSchema = z
         code: "custom",
         message: "Paste at least a couple of sentences.",
         path: ["text"],
+      });
+    }
+    if (
+      v.mode === "url" &&
+      (!v.url || !/^https?:\/\/.+/i.test(v.url))
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Paste a valid link that starts with http:// or https://",
+        path: ["url"],
       });
     }
   });

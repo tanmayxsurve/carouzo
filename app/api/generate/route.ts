@@ -11,6 +11,7 @@ import { pickStockImage, stockConfigured } from "@/lib/images";
 import type { SlideImage } from "@/lib/deck";
 import { getTemplate } from "@/lib/templates";
 import { getCurrentUserId } from "@/lib/server/auth";
+import { fetchArticle } from "@/lib/server/article";
 import { getBindings } from "@/lib/server/cloudflare";
 import {
   getMonthlyGenerations,
@@ -200,10 +201,25 @@ export async function POST(req: Request) {
   const template = getTemplate(input.templateId);
   const coverUsesImage = template.coverHasImage;
 
-  const sourceText =
-    input.mode === "topic"
-      ? `Topic: ${input.topic}`
-      : `Turn the following content into a carousel, keeping the strongest ideas and the author's voice:\n\n${input.text}`;
+  // URL mode: fetch + extract the article safely before calling the model.
+  let sourceText: string;
+  if (input.mode === "url") {
+    const article = await fetchArticle(input.url ?? "");
+    if (!article.ok) {
+      return NextResponse.json(
+        { error: article.error, message: article.message },
+        { status: article.status }
+      );
+    }
+    sourceText =
+      `Article title: ${article.title}\n\n` +
+      (article.description ? `Summary: ${article.description}\n\n` : "") +
+      `Article text:\n${article.text}`;
+  } else if (input.mode === "topic") {
+    sourceText = `Topic: ${input.topic}`;
+  } else {
+    sourceText = `Turn the following content into a carousel, keeping the strongest ideas and the author's voice:\n\n${input.text}`;
+  }
 
   try {
     const ai = new GoogleGenAI({ apiKey });
@@ -283,7 +299,9 @@ export async function POST(req: Request) {
         ? "The Gemini API key was rejected. Check GEMINI_API_KEY in .env.local."
         : err instanceof Error && /NOT_FOUND|no longer available to new users|is not found for API version/i.test(err.message)
           ? `The Gemini model "${model}" isn't available. Set GEMINI_MODEL in .env.local to a supported model (e.g. gemini-3.5-flash-lite) and restart the server.`
-          : "The AI couldn't finish that carousel. Try again, or shorten your input.";
+          : err instanceof Error && /high demand|UNAVAILABLE|503/i.test(err.message)
+            ? "The AI service is busy right now — try again in a minute."
+            : "The AI couldn't finish that carousel. Try again, or shorten your input.";
     return NextResponse.json({ error: "generation_failed", message }, { status: 502 });
   }
 }

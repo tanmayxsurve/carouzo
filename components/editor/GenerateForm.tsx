@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Loader2, Minus, Plus, Sparkles, Wand2 } from "lucide-react";
+import { ArrowRight, Link2, Loader2, Minus, Plus, Sparkles, Wand2 } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AuthUserButton } from "@/components/AuthControls";
@@ -39,9 +39,10 @@ export function GenerateForm() {
   const defaultBrand = useDeckStore((s) => s.defaultBrand);
   const putDeck = useDeckStore((s) => s.putDeck);
 
-  const [mode, setMode] = useState<"topic" | "text">("topic");
+  const [mode, setMode] = useState<"topic" | "text" | "url">("topic");
   const [topic, setTopic] = useState("");
   const [text, setText] = useState("");
+  const [url, setUrl] = useState("");
   const [platform, setPlatform] = useState<Platform>("instagram");
   const [slideCount, setSlideCount] = useState(6);
   const [tone, setTone] = useState("");
@@ -89,7 +90,11 @@ export function GenerateForm() {
   const canSubmit =
     hydrated &&
     !loading &&
-    (mode === "topic" ? topic.trim().length >= 3 : text.trim().length >= 20);
+    (mode === "topic"
+      ? topic.trim().length >= 3
+      : mode === "text"
+        ? text.trim().length >= 20
+        : url.trim().length >= 8 && /^https?:\/\//i.test(url.trim()));
 
   async function generate() {
     if (!canSubmit) return;
@@ -103,6 +108,7 @@ export function GenerateForm() {
           mode,
           topic: mode === "topic" ? topic.trim() : undefined,
           text: mode === "text" ? text.trim() : undefined,
+          url: mode === "url" ? url.trim() : undefined,
           platform,
           slideCount,
           tone: tone || undefined,
@@ -189,8 +195,9 @@ export function GenerateForm() {
             What should your next carousel be about?
           </h1>
           <p className="mt-3 max-w-xl text-[14.5px] leading-relaxed text-app-muted">
-            Describe an idea or paste something you wrote. We&apos;ll write the
-            slides, pick a layout and hand you an editable carousel.
+            Describe an idea, paste something you wrote, or drop in a link.
+            We&apos;ll write the slides, pick a layout and hand you an editable
+            carousel.
           </p>
         </div>
 
@@ -201,7 +208,8 @@ export function GenerateForm() {
               [
                 ["topic", "From a topic"],
                 ["text", "Paste text"],
-              ] as ["topic" | "text", string][]
+                ["url", "From a link"],
+              ] as ["topic" | "text" | "url", string][]
             ).map(([id, label]) => (
               <button
                 key={id}
@@ -222,7 +230,39 @@ export function GenerateForm() {
             ))}
           </div>
 
-          {mode === "topic" ? (
+          {mode === "url" ? (
+            <>
+              <div className="relative">
+                <Link2
+                  size={16}
+                  className="pointer-events-none absolute left-4 top-4 text-app-faint"
+                />
+                <input
+                  type="url"
+                  value={url}
+                  disabled={loading}
+                  inputMode="url"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  maxLength={2000}
+                  onChange={(e) => {
+                    setUrl(e.target.value);
+                    setError(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") generate();
+                  }}
+                  placeholder="https://example.com/your-article"
+                  className="w-full rounded-2xl border border-app-border bg-app-input py-4 pl-11 pr-4 text-[14.5px] font-medium text-app-text outline-none transition placeholder:font-normal placeholder:text-app-faint focus:border-app-ink focus:bg-app-panel focus:ring-4 focus:ring-app-ring"
+                />
+              </div>
+              <p className="mt-2 text-[12px] leading-relaxed text-app-muted">
+                Paste a blog post, article or newsletter link. We&apos;ll read
+                the page and turn its strongest ideas into a carousel.
+              </p>
+            </>
+          ) : mode === "topic" ? (
             <>
               <textarea
                 ref={topicRef}

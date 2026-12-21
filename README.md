@@ -6,7 +6,7 @@ Built with Next.js 15 (App Router), TypeScript, Tailwind CSS v4, Zustand, Google
 
 ## What's included
 
-- **AI generation** — topic or pasted text → structured carousel (cover, text, list, image, quote, CTA slides) via Gemini with a strict JSON schema and Zod validation.
+- **AI generation** — from a **topic**, **pasted text**, or a **blog/article link** (safely fetched & extracted server-side) → structured carousel (cover, text, list, image, quote, CTA slides) via Gemini with a strict JSON schema and Zod validation.
 - **7 templates** — Bold Statement, Editorial, Listicle, Minimal Card, Aurora, Brutalist and Photo Overlay — each with cover, text, list, image, quote and CTA layouts, in 4:5 (1080×1350) and 1:1 (1080×1080).
 - **8 palettes + custom colours + 4 font pairs** — switching template applies its defaults; every slide follows token changes instantly.
 - **Light and dark mode** — app-wide theme toggle on the landing page, generate screen and editor. Defaults to your system preference, remembers your choice in `localStorage`, and avoids a flash on load.

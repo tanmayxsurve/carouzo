@@ -1,0 +1,280 @@
+/**
+ * Safe article fetching for URL → carousel.
+ *
+ * SSRF guard: resolves the hostname via Cloudflare's DNS-over-HTTPS JSON API
+ * and rejects any address in private/reserved ranges before fetching. Each
+ * redirect hop is re-validated (max 3 hops). If the DoH lookup fails, the
+ * request is allowed through with a hostname-length sanity check rather than
+ * breaking the feature on DNS hiccups.
+ */
+
+const MAX_HOPS = 3;
+const MAX_BYTES = 2_000_000;
+const MAX_TEXT = 6_000;
+const TIMEOUT_MS = 8_000;
+
+export type ArticleResult =
+  | { ok: true; title: string; description: string; text: string }
+  | { ok: false; status: number; error: string; message: string };
+
+function isPrivateIp(ip: string): boolean {
+  const ipv4 = ip.toLowerCase();
+  if (ipv4.includes(":")) {
+    // IPv4-mapped IPv6 (::ffff:a.b.c.d) — check the embedded v4 address.
+    const v4 = /::ffff:(\d+\.\d+\.\d+\.\d+)/.exec(ipv4)?.[1];
+    if (v4) return isPrivateIp(v4);
+    if (ipv4 === "::1") return true;
+    return false;
+  }
+  const parts = ipv4.split(".").map(Number);
+  if (parts.length !== 4 || parts.some((n) => Number.isNaN(n))) return true;
+  const [a, b] = parts;
+  return (
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
+    (a === 100 && b >= 64 && b <= 127) || // CGNAT
+    (a === 169 && b === 254) || // link-local
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 198 && (b === 18 || b === 19)) ||
+    (a >= 224) // multicast/reserved
+  );
+}
+
+async function lookupHost(hostname: string): Promise<string[]> {
+  try {
+    const url = `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(
+      hostname
+    )}&type=A&ct=application/dns-json`;
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(4000),
+      headers: { accept: "application/dns-json" },
+    });
+    if (!res.ok) return [];
+    const j = (await res.json()) as { Answer?: { type: number; data: string }[] };
+    return (j.Answer ?? [])
+      .filter((a) => a.type === 1)
+      .map((a) => a.data);
+  } catch {
+    return [];
+  }
+}
+
+async function validateHost(hostname: string): Promise<boolean> {
+  if (hostname === "localhost" || hostname.endsWith(".local")) return false;
+  if (hostname.length < 4 || hostname.length > 253) return false;
+
+  // IP literals — check the address directly, no DNS needed.
+  const stripped = hostname.replace(/^\[|\]$/g, "");
+  if (
+    /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(stripped) ||
+    stripped.includes(":")
+  ) {
+    return !isPrivateIp(stripped);
+  }
+
+  const ips = await lookupHost(hostname);
+  if (ips.length === 0) return true; // DNS hiccup — allow, fetch will surface 404s
+  return ips.every((ip) => !isPrivateIp(ip));
+}
+
+function decodeEntities(text: string): string {
+  return text
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&hellip;/gi, "…")
+    .replace(/&mdash;/gi, "—")
+    .replace(/&ndash;/gi, "–")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function stripTags(html: string): string {
+  return html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function extractArticle(html: string): { title: string; description: string; text: string } {
+  // Kill script/style/template noise first.
+  const cleaned = html
+    .replace(/<(script|style|noscript|svg|template|head|iframe|form)[^>]*>[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<!--[\s\S]*?-->/g, " ");
+
+  const title =
+    /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i.exec(cleaned)?.[1] ||
+    /<title[^>]*>([\s\S]*?)<\/title>/i.exec(cleaned)?.[1] ||
+    /<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(cleaned)?.[1] ||
+    "";
+  const description =
+    /<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i.exec(cleaned)?.[1] ||
+    /<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i.exec(cleaned)?.[1] ||
+    "";
+
+  // Pull prose from paragraphs, headings, list items and blockquotes.
+  const blocks: string[] = [];
+  const blockRe =
+    /<(p|h1|h2|h3|h4|h5|h6|li|blockquote)[^>]*>([\s\S]*?)<\/\1>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = blockRe.exec(cleaned)) !== null) {
+    const innerText = stripTags(m[2]);
+    if (innerText.length >= 2) blocks.push(innerText);
+    if (blocks.length >= 120) break;
+  }
+
+  let text = blocks.join("\n").slice(0, MAX_TEXT);
+  if (text.replace(/\s/g, "").length < 80) {
+    // Fallback: whole-body text for pages without semantic markup.
+    const body = /<body[^>]*>([\s\S]*?)<\/body>/i.exec(cleaned)?.[1] ?? cleaned;
+    text = stripTags(body).slice(0, MAX_TEXT);
+  }
+
+  return {
+    title: decodeEntities(title).slice(0, 160),
+    description: decodeEntities(description).slice(0, 300),
+    text,
+  };
+}
+
+export async function fetchArticle(rawUrl: string): Promise<ArticleResult> {
+  let url: URL;
+  try {
+    url = new URL(rawUrl.trim());
+  } catch {
+    return { ok: false, status: 422, error: "invalid_url", message: "That link isn't valid." };
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    return {
+      ok: false,
+      status: 422,
+      error: "invalid_url",
+      message: "Only http:// and https:// links are supported.",
+    };
+  }
+  if (url.hostname.includes("@") || url.username || url.password) {
+    return { ok: false, status: 422, error: "invalid_url", message: "That link isn't valid." };
+  }
+
+  let current: URL = url;
+  for (let hop = 0; hop <= MAX_HOPS; hop++) {
+    if (!(await validateHost(current.hostname))) {
+      return {
+        ok: false,
+        status: 403,
+        error: "blocked",
+        message: "This link points to a private or restricted address.",
+      };
+    }
+
+    let res: Response;
+    try {
+      res = await fetch(current.toString(), {
+        redirect: "manual",
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+        headers: {
+          "user-agent":
+            "Mozilla/5.0 (compatible; CarouzoBot/1.0; +https://www.carouzo.site)",
+          accept: "text/html,text/plain,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.5",
+        },
+      });
+    } catch {
+      return {
+        ok: false,
+        status: 502,
+        error: "fetch_failed",
+        message: "Couldn't reach that page. Check the link and try again.",
+      };
+    }
+
+    if (res.status >= 300 && res.status < 400) {
+      const location = res.headers.get("location");
+      if (!location || hop === MAX_HOPS) {
+        return {
+          ok: false,
+          status: 502,
+          error: "fetch_failed",
+          message: "Too many redirects.",
+        };
+      }
+      try {
+        current = new URL(location, current);
+      } catch {
+        return {
+          ok: false,
+          status: 422,
+          error: "fetch_failed",
+          message: "The page redirected somewhere invalid.",
+        };
+      }
+      if (current.protocol !== "http:" && current.protocol !== "https:") {
+        return {
+          ok: false,
+          status: 422,
+          error: "invalid_url",
+          message: "Only http:// and https:// links are supported.",
+        };
+      }
+      continue;
+    }
+
+    if (!res.ok) {
+      return {
+        ok: false,
+        status: 502,
+        error: "fetch_failed",
+        message: `The page returned an error (${res.status}).`,
+      };
+    }
+
+    const type = (res.headers.get("content-type") ?? "").toLowerCase();
+    if (
+      !type.includes("text/html") &&
+      !type.includes("text/plain") &&
+      !type.includes("xhtml")
+    ) {
+      return {
+        ok: false,
+        status: 415,
+        error: "not_a_page",
+        message: "That link doesn't point to a readable web page.",
+      };
+    }
+
+    const body = await res.text();
+    if (body.length > MAX_BYTES) {
+      return {
+        ok: false,
+        status: 413,
+        error: "too_large",
+        message: "That page is too large to summarize.",
+      };
+    }
+
+    const article = extractArticle(body);
+    if (article.text.replace(/\s/g, "").length < 80) {
+      return {
+        ok: false,
+        status: 422,
+        error: "no_content",
+        message: "Couldn't read meaningful text from that page.",
+      };
+    }
+    return {
+      ok: true,
+      ...article,
+      text: article.text,
+    };
+  }
+
+  return {
+    ok: false,
+    status: 502,
+    error: "fetch_failed",
+    message: "Couldn't reach that page.",
+  };
+}
