@@ -130,6 +130,18 @@ per IP, plus the monthly per-user quota (`FREE_MONTHLY_GENERATIONS`, default 30)
 
 ## Known setup notes
 
+### Billing (Dodo Payments)
+
+1. **Dodo side** (app.dodopayments.com):
+   - Create a **subscription product** (e.g. "Carouzo Pro", $8/month, long subscription period so it renews — see Dodo's "period longer than payment frequency" note).
+   - Developer → API Keys: copy the API key.
+   - Developer → Webhooks: add `https://your-domain.com/api/billing/webhook` and copy the webhook secret. Subscribe at least to the `subscription.*` events.
+2. **Worker secrets/vars** (same pattern as the Clerk keys above, both at build and runtime):
+   `DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_WEBHOOK_KEY`, `DODO_PAYMENTS_ENVIRONMENT`
+   (`test_mode`/`live_mode`), `DODO_PAYMENTS_PRO_PRODUCT_ID`, `PRO_MONTHLY_GENERATIONS`.
+3. **Flow**: `/pricing` → "Upgrade to Pro" → `POST /api/billing/checkout` creates (or reuses) a Dodo customer mapped to the Clerk user, then redirects to hosted checkout. Dodo webhooks update the `subscriptions` table; the AI quota then uses the Pro limit. `/api/billing/portal` points the user at Dodo's customer portal.
+4. Billing needs **cloud mode** (Clerk keys) — anonymous mode has no accounts to bill.
+
 - **Build-time env gotcha (important):** OpenNext embeds the build machine's
   `.env*` values into the worker, so a deploy run from this repo would bundle
   the *dev* Clerk keys from `.env.local` — and dev keys only work on localhost.

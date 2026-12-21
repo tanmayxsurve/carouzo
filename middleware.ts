@@ -1,7 +1,17 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse, type NextRequest } from "next/server";
 
-const withClerk = clerkMiddleware();
+const withClerk = clerkMiddleware(async (auth, req) => {
+  // Billing actions need a signed-in user; the webhook endpoint stays public
+  // (it authenticates via Dodo's signature instead of a session).
+  const { pathname } = req.nextUrl;
+  if (
+    pathname === "/api/billing/checkout" ||
+    pathname === "/api/billing/portal"
+  ) {
+    await auth.protect();
+  }
+});
 
 export default function middleware(
   req: NextRequest,

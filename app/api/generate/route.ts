@@ -14,6 +14,7 @@ import { getCurrentUserId } from "@/lib/server/auth";
 import { getBindings } from "@/lib/server/cloudflare";
 import {
   getMonthlyGenerations,
+  getUserPlan,
   incrementMonthlyGenerations,
 } from "@/lib/server/data";
 import { clientIp, rateLimited } from "@/lib/server/rate-limit";
@@ -171,8 +172,13 @@ export async function POST(req: Request) {
 
   const { DB } = await getBindings();
   const isAnonymous = userId === "local-dev";
-  const parsedLimit = Number(process.env.FREE_MONTHLY_GENERATIONS);
-  const monthlyLimit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : 30;
+  const fallbackFreeLimit = (() => {
+    const n = Number(process.env.FREE_MONTHLY_GENERATIONS);
+    return Number.isFinite(n) && n > 0 ? n : 30;
+  })();
+  const monthlyLimit = DB
+    ? (await getUserPlan(DB, userId)).limit
+    : fallbackFreeLimit;
   if (DB && !isAnonymous) {
     try {
       const used = await getMonthlyGenerations(DB, userId);

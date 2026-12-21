@@ -44,6 +44,12 @@ Open http://localhost:3000. The app works without any keys: use **"Or start from
 | `NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL`, `NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL` | No | Where to land after auth (recommended: `/editor`). |
 | `FREE_MONTHLY_GENERATIONS` | No | AI generations per user per month in cloud mode (default `30`). |
 | `NEXT_PUBLIC_SITE_URL` | No | Canonical site URL used for the sitemap, robots and OpenGraph metadata (default `https://carouzo.workers.dev`). |
+| `DODO_PAYMENTS_API_KEY` | For billing | Dodo Payments API key (Developer → API Keys). |
+| `DODO_PAYMENTS_WEBHOOK_KEY` | For billing | Dodo Payments webhook secret (Developer → Webhooks). |
+| `DODO_PAYMENTS_ENVIRONMENT` | No | `test_mode` or `live_mode` (default `test_mode`). |
+| `DODO_PAYMENTS_PRO_PRODUCT_ID` | For billing | The Pro subscription product id (`pdt_…`) created in the Dodo dashboard. |
+| `DODO_PAYMENTS_PRO_PRICE_TEXT` | No | Display price on the pricing page (default `$8/month`). |
+| `PRO_MONTHLY_GENERATIONS` | No | Monthly AI generation limit for Pro subscribers (default `2000`). |
 
 Without `GEMINI_API_KEY` the generate endpoint returns a friendly "not configured" message. Without `UNSPLASH_ACCESS_KEY` the stock search shows a hint and uploads still work.
 
@@ -52,7 +58,7 @@ Without `GEMINI_API_KEY` the generate endpoint returns a friendly "not configure
 Everything fits on Cloudflare's free plan:
 
 - **Workers** serves the Next.js app via `@opennextjs/cloudflare`.
-- **D1** (`carouzo-db`) stores `decks`, `user_settings`, `assets` metadata and monthly `usage_counters` (raw SQL via the `DB` binding).
+- **D1** (`carouzo-db`) stores `decks`, `user_settings`, `assets` metadata, monthly `usage_counters` and billing (`subscriptions`, `billing_mappings`, `billing_sessions`) — all raw SQL via the `DB` binding.
 - **R2** (`carouzo-uploads`) stores uploaded images (`UPLOADS` binding); they're served back through `/api/assets/:id` scoped to the owner.
 - **Clerk** handles sign-in/up and sessions.
 

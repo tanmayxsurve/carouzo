@@ -4,7 +4,7 @@ const base = () => process.env.NEXT_PUBLIC_SITE_URL || "https://carouzo.workers.
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
-  const pages = ["", "/privacy", "/terms"];
+  const pages = ["", "/privacy", "/terms", "/pricing"];
   return pages.map((p) => ({
     url: `${base()}${p}`,
     lastModified: now,

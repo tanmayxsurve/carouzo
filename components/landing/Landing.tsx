@@ -159,6 +159,9 @@ export function Landing() {
             <a href="#features" className="transition hover:text-app-text">
               Features
             </a>
+            <Link href="/pricing" className="transition hover:text-app-text">
+              Pricing
+            </Link>
           </nav>
           <div className="flex items-center gap-2">
             <ThemeToggle className="h-9 border-app-border bg-app-panel" />
@@ -433,6 +436,9 @@ export function Landing() {
             <a href="#features" className="transition hover:text-app-text">
               Features
             </a>
+            <Link href="/pricing" className="transition hover:text-app-text">
+              Pricing
+            </Link>
             <Link href="/privacy" className="transition hover:text-app-text">
               Privacy
             </Link>

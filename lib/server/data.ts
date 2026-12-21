@@ -205,3 +205,170 @@ export async function cleanupOrphanedAssets(
     console.error("Asset cleanup failed:", err);
   }
 }
+
+// ---------------------------------------------------------------------------
+// Billing (Dodo Payments)
+// ---------------------------------------------------------------------------
+
+export type PlanInfo = {
+  plan: "free" | "pro";
+  status: string; // Dodo subscription status or "none"
+  limit: number;
+  periodEnd: number | null;
+  subscriptionActive: boolean;
+};
+
+function parseLimit(raw: string | undefined, fallback: number): number {
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
+export async function getUserPlan(
+  db: D1Database,
+  userId: string
+): Promise<PlanInfo> {
+  const row = await db
+    .prepare(
+      "SELECT plan, status, current_period_end FROM subscriptions WHERE user_id = ?"
+    )
+    .bind(userId)
+    .first<{ plan: string; status: string; current_period_end: number | null }>();
+
+  if (!row) {
+    return {
+      plan: "free",
+      status: "none",
+      limit: parseLimit(process.env.FREE_MONTHLY_GENERATIONS, 30),
+      periodEnd: null,
+      subscriptionActive: false,
+    };
+  }
+  const active =
+    (row.status === "active" || row.status === "past_due") &&
+    (!row.current_period_end || row.current_period_end > Date.now());
+  return {
+    plan: active ? "pro" : "free",
+    status: row.status,
+    limit: parseLimit(
+      active ? process.env.PRO_MONTHLY_GENERATIONS : process.env.FREE_MONTHLY_GENERATIONS,
+      active ? 2000 : 30
+    ),
+    periodEnd: row.current_period_end,
+    subscriptionActive: active,
+  };
+}
+
+export async function upsertSubscription(
+  db: D1Database,
+  userId: string,
+  fields: {
+    plan: "free" | "pro";
+    status: string;
+    dodoCustomerId: string | null;
+    dodoSubscriptionId: string | null;
+    currentPeriodEnd: number | null;
+  }
+): Promise<void> {
+  const now = Date.now();
+  await db
+    .prepare(
+      `INSERT INTO subscriptions
+         (user_id, plan, status, dodo_customer_id, dodo_subscription_id, current_period_end, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(user_id) DO UPDATE SET
+         plan = excluded.plan,
+         status = excluded.status,
+         dodo_customer_id = COALESCE(excluded.dodo_customer_id, subscriptions.dodo_customer_id),
+         dodo_subscription_id = COALESCE(excluded.dodo_subscription_id, subscriptions.dodo_subscription_id),
+         current_period_end = excluded.current_period_end,
+         updated_at = excluded.updated_at`
+    )
+    .bind(
+      userId,
+      fields.plan,
+      fields.status,
+      fields.dodoCustomerId,
+      fields.dodoSubscriptionId,
+      fields.currentPeriodEnd,
+      now,
+      now
+    )
+    .run();
+}
+
+export type SubscriptionRow = {
+  plan: string;
+  status: string;
+  dodo_customer_id: string | null;
+  dodo_subscription_id: string | null;
+  current_period_end: number | null;
+};
+
+export async function getSubscriptionForUser(
+  db: D1Database,
+  userId: string
+): Promise<SubscriptionRow | null> {
+  const row = await db
+    .prepare(
+      `SELECT plan, status, dodo_customer_id, dodo_subscription_id, current_period_end
+       FROM subscriptions WHERE user_id = ?`
+    )
+    .bind(userId)
+    .first<SubscriptionRow>();
+  return row ?? null;
+}
+
+export async function saveCustomerMapping(
+  db: D1Database,
+  fields: { customerId: string; userId: string; email: string }
+): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO billing_mappings (customer_id, user_id, email, updated_at)
+       VALUES (?, ?, ?, ?)
+       ON CONFLICT(customer_id) DO UPDATE SET
+         user_id = excluded.user_id,
+         email = excluded.email,
+         updated_at = excluded.updated_at`
+    )
+    .bind(fields.customerId, fields.userId, fields.email, Date.now())
+    .run();
+}
+
+export async function getCustomerForUser(
+  db: D1Database,
+  userId: string
+): Promise<{ customerId: string; email: string } | null> {
+  const row = await db
+    .prepare(
+      "SELECT customer_id, email FROM billing_mappings WHERE user_id = ? LIMIT 1"
+    )
+    .bind(userId)
+    .first<{ customer_id: string; email: string }>();
+  if (!row) return null;
+  return { customerId: row.customer_id, email: row.email };
+}
+
+export async function findUserIdByCustomerId(
+  db: D1Database,
+  customerId: string
+): Promise<string | null> {
+  const row = await db
+    .prepare("SELECT user_id FROM billing_mappings WHERE customer_id = ?")
+    .bind(customerId)
+    .first<{ user_id: string }>();
+  return row?.user_id ?? null;
+}
+
+export async function recordBillingSession(
+  db: D1Database,
+  fields: { sessionId: string; userId: string; productId: string }
+): Promise<void> {
+  await db
+    .prepare(
+      `INSERT OR IGNORE INTO billing_sessions (session_id, user_id, product_id, created_at)
+       VALUES (?, ?, ?, ?)`
+    )
+    .bind(fields.sessionId, fields.userId, fields.productId, Date.now())
+    .run();
+}
