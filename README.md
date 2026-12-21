@@ -1,6 +1,6 @@
-# Carousel
+# Carouzo
 
-An AI carousel maker for **Instagram** and **LinkedIn**. Describe an idea (or paste something you wrote), and Carousel drafts the slides, writes the copy and lays them out on a real template. Then edit anything on the canvas and export PNGs or a PDF.
+An AI carousel maker for **Instagram** and **LinkedIn**. Describe an idea (or paste something you wrote), and Carouzo drafts the slides, writes the copy and lays them out on a real template. Then edit anything on the canvas and export PNGs or a PDF.
 
 Built with Next.js 15 (App Router), TypeScript, Tailwind CSS v4, Zustand, Google Gemini and Unsplash. Optional accounts and cloud storage run on **Clerk + Cloudflare Workers, D1 and R2** (free plan friendly) via OpenNext.
 
@@ -87,7 +87,7 @@ npm run cf:deploy
 
 Never commit `.env.local` or `.dev.vars*` — both are gitignored.
 
-Testing tip: in non-production with Clerk configured, setting `CAROUSEL_DEV_USER=dev_guest` lets `curl` hit the API routes without a session. Never set it in production. `CAROUSEL_DEV_USER` is intentionally read only outside production.
+Testing tip: in non-production with Clerk configured, setting `CAROUZO_DEV_USER=dev_guest` lets `curl` hit the API routes without a session. Never set it in production. `CAROUZO_DEV_USER` is intentionally read only outside production.
 
 ## How it works
 

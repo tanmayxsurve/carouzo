@@ -29,7 +29,7 @@ export function Logo({ size = 32 }: { size?: number }) {
           color: "currentColor",
         }}
       >
-        Carousel
+        Carouzo
       </span>
     </span>
   );

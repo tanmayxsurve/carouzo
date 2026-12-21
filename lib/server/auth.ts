@@ -10,12 +10,12 @@ export function clerkConfigured(): boolean {
  * Resolves the signed-in Clerk user id.
  *
  * - Production: requires Clerk and a signed-in session.
- * - Local dev: if CAROUSEL_DEV_USER is set, uses it for testing cloud routes
+ * - Local dev: if CAROUZO_DEV_USER is set, uses it for testing cloud routes
  *   without a browser session. Without Clerk keys, falls back to "local-dev".
  */
 export async function getCurrentUserId(): Promise<string | null> {
-  if (process.env.NODE_ENV !== "production" && process.env.CAROUSEL_DEV_USER) {
-    return process.env.CAROUSEL_DEV_USER;
+  if (process.env.NODE_ENV !== "production" && process.env.CAROUZO_DEV_USER) {
+    return process.env.CAROUZO_DEV_USER;
   }
   if (!clerkConfigured()) {
     return process.env.NODE_ENV !== "production" ? "local-dev" : null;

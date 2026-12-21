@@ -19,7 +19,7 @@ export type StockImage = SlideImage & {
   author: string;
 };
 
-const UTM = "utm_source=carousel_studio&utm_medium=referral";
+const UTM = "utm_source=carouzo&utm_medium=referral";
 
 export function stockConfigured(): boolean {
   return !!process.env.UNSPLASH_ACCESS_KEY;

@@ -3,7 +3,7 @@ import { EditorClient } from "./EditorClient";
 import { requirePageAuth } from "@/lib/server/page-auth";
 
 export const metadata: Metadata = {
-  title: "Edit carousel — Carousel",
+  title: "Edit carousel — Carouzo",
 };
 
 export default async function EditorPage({

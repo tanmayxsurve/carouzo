@@ -43,7 +43,7 @@ const grotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "Carousel — AI carousel maker for Instagram & LinkedIn",
+  title: "Carouzo — AI carousel maker for Instagram & LinkedIn",
   description:
     "Turn one idea into a designed, swipe-worthy carousel for Instagram and LinkedIn. AI writes the copy, templates handle the design, you hit export.",
 };
@@ -62,7 +62,7 @@ export default function RootLayout({
         <script
           // Applies the saved (or system) theme before first paint to avoid a flash.
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem("carousel-theme");var d=t==="dark"||(t!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.classList.toggle("dark",d);r.style.colorScheme=d?"dark":"light";}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem("carouzo-theme");var d=t==="dark"||(t!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.classList.toggle("dark",d);r.style.colorScheme=d?"dark":"light";}catch(e){}})();`,
           }}
         />
       </head>

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 
-const STORAGE_KEY = "carousel-theme";
+const STORAGE_KEY = "carouzo-theme";
 type Theme = "light" | "dark";
 
 function storedTheme(): Theme | null {

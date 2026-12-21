@@ -124,7 +124,7 @@ export function Landing() {
     e?.preventDefault();
     try {
       if (idea.trim().length >= 3) {
-        sessionStorage.setItem("carousel.prompt", idea.trim());
+        sessionStorage.setItem("carouzo.prompt", idea.trim());
       }
     } catch {
       /* ignore */
@@ -134,7 +134,7 @@ export function Landing() {
 
   function openTemplate(id: TemplateId) {
     try {
-      sessionStorage.setItem("carousel.template", id);
+      sessionStorage.setItem("carouzo.template", id);
     } catch {
       /* ignore */
     }
@@ -193,7 +193,7 @@ export function Landing() {
             <span className="text-app-highlight">swipe-worthy</span> carousel.
           </h1>
           <p className="animate-fade-up mx-auto mt-6 max-w-2xl text-[16px] leading-relaxed text-app-muted sm:text-[18px]">
-            Describe a topic or paste something you wrote. Carousel drafts the
+            Describe a topic or paste something you wrote. Carouzo drafts the
             slides, writes the copy and designs the layout — you click, tweak
             and export in minutes.
           </p>

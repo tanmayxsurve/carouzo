@@ -163,7 +163,7 @@ export const useDeckStore = create<DeckStore>()(
       setDefaultBrand: (brand) => set({ defaultBrand: { ...brand } }),
     }),
     {
-      name: "carousel-maker-v1",
+      name: "carouzo-maker-v1",
       storage: createJSONStorage(() => ({
         getItem: (name) =>
           typeof window === "undefined" || localPersistenceDisabled

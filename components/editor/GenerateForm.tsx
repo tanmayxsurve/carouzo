@@ -55,16 +55,16 @@ export function GenerateForm() {
   // Pick up an idea typed on the landing page.
   useEffect(() => {
     try {
-      const saved = sessionStorage.getItem("carousel.prompt");
+      const saved = sessionStorage.getItem("carouzo.prompt");
       if (saved) {
         setTopic(saved);
-        sessionStorage.removeItem("carousel.prompt");
+        sessionStorage.removeItem("carouzo.prompt");
         setTimeout(() => topicRef.current?.focus(), 50);
       }
-      const savedTemplate = sessionStorage.getItem("carousel.template");
+      const savedTemplate = sessionStorage.getItem("carouzo.template");
       if (savedTemplate && TEMPLATES.some((t) => t.id === savedTemplate)) {
         setTemplateId(savedTemplate as TemplateId);
-        sessionStorage.removeItem("carousel.template");
+        sessionStorage.removeItem("carouzo.template");
       }
     } catch {
       /* ignore */

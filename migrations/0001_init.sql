@@ -1,4 +1,4 @@
--- Cloudflare D1 schema for Carousel.
+-- Cloudflare D1 schema for Carouzo.
 -- Apply locally with: npm run db:migrate:local
 -- Apply remotely with: npm run db:migrate:remote
 
