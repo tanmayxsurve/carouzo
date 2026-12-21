@@ -35,7 +35,17 @@ export type Brand = {
   logo?: string;
 };
 
-export type TemplateId = "bold" | "editorial" | "listicle" | "minimal";
+export const TEMPLATE_IDS = [
+  "bold",
+  "editorial",
+  "listicle",
+  "minimal",
+  "aurora",
+  "brutalist",
+  "overlay",
+] as const;
+
+export type TemplateId = (typeof TEMPLATE_IDS)[number];
 
 export type Deck = {
   id: string;
@@ -168,6 +178,30 @@ export const PALETTES: { id: string; name: string; palette: Palette }[] = [
       text: "#1B1640",
       muted: "#68618F",
       accent: "#5B3DF5",
+      accentText: "#FFFFFF",
+    },
+  },
+  {
+    id: "aurora",
+    name: "Aurora",
+    palette: {
+      bg: "#160F2E",
+      surface: "#2A1A55",
+      text: "#FAF7FF",
+      muted: "#B4A6DE",
+      accent: "#FF8AC6",
+      accentText: "#2A0F1F",
+    },
+  },
+  {
+    id: "pop",
+    name: "Pop",
+    palette: {
+      bg: "#F4EFE2",
+      surface: "#FFFFFF",
+      text: "#121212",
+      muted: "#5E5A50",
+      accent: "#FF5C39",
       accentText: "#FFFFFF",
     },
   },

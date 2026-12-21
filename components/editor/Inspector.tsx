@@ -15,12 +15,12 @@ import {
   type SlideLayout,
   type TemplateId,
 } from "@/lib/deck";
-import { TEMPLATES } from "@/lib/templates";
+import { TEMPLATES, getTemplate } from "@/lib/templates";
 import { fileToOptimizedDataUrl } from "@/lib/export";
 import { ImagePicker } from "./ImagePicker";
 
 const inputCls =
-  "w-full rounded-lg border border-[#E4E2DB] bg-white px-3 py-2 text-[13px] text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-[#0E1014] focus:ring-2 focus:ring-[#0E1014]/10";
+  "w-full rounded-lg border border-app-border bg-app-input px-3 py-2 text-[13px] text-app-text outline-none transition placeholder:text-app-faint focus:border-app-ink focus:ring-2 focus:ring-app-ring";
 
 const PALETTE_LABELS: Record<keyof Palette, string> = {
   bg: "Background",
@@ -55,7 +55,7 @@ export function Inspector({
 
   const usesImage =
     slide.layout === "image" ||
-    (slide.layout === "cover" && deck.templateId === "editorial");
+    (slide.layout === "cover" && getTemplate(deck.templateId).coverHasImage);
 
   function setLayout(layout: SlideLayout) {
     if (layout === slide.layout) return;
@@ -92,7 +92,7 @@ export function Inspector({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center gap-1 border-b border-[#E7E5DF] px-3 pt-3">
+      <div className="flex items-center gap-1 border-b border-app-border px-3 pt-3">
         {(
           [
             ["slide", "Slide"],
@@ -106,13 +106,13 @@ export function Inspector({
             onClick={() => setTab(id)}
             className={`relative px-3 pb-2.5 pt-1 text-[12.5px] font-semibold transition ${
               tab === id
-                ? "text-neutral-900"
-                : "text-neutral-400 hover:text-neutral-700"
+                ? "text-app-text"
+                : "text-app-faint hover:text-app-text"
             }`}
           >
             {label}
             {tab === id && (
-              <span className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-[#0E1014]" />
+              <span className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-app-ink" />
             )}
           </button>
         ))}
@@ -131,8 +131,8 @@ export function Inspector({
                     onClick={() => setLayout(l.id)}
                     className={`rounded-lg px-2 py-1.5 text-[12px] font-semibold transition ${
                       slide.layout === l.id
-                        ? "bg-[#0E1014] text-[#D7FF3F]"
-                        : "border border-[#E4E2DB] bg-white text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900"
+                        ? "bg-app-ink text-app-ink-fg"
+                        : "border border-app-border bg-app-panel text-app-muted hover:bg-app-hover hover:text-app-text"
                     }`}
                   >
                     {l.label}
@@ -210,7 +210,7 @@ export function Inspector({
                 <div className="flex flex-col gap-1.5">
                   {(slide.bullets ?? []).map((b, i) => (
                     <div key={i} className="flex items-center gap-1.5">
-                      <span className="w-5 shrink-0 text-center text-[11px] font-bold text-neutral-400">
+                      <span className="w-5 shrink-0 text-center text-[11px] font-bold text-app-faint">
                         {i + 1}
                       </span>
                       <input
@@ -223,7 +223,7 @@ export function Inspector({
                         title="Remove point"
                         onClick={() => removeBullet(i)}
                         disabled={(slide.bullets?.length ?? 0) <= 2}
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-30"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-app-faint transition hover:bg-red-500/10 hover:text-red-500 disabled:opacity-30"
                       >
                         <X size={14} />
                       </button>
@@ -233,7 +233,7 @@ export function Inspector({
                     type="button"
                     onClick={addBullet}
                     disabled={(slide.bullets?.length ?? 0) >= 7}
-                    className="mt-1 flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-[#D5D2C9] px-3 py-1.5 text-[12px] font-semibold text-neutral-600 transition hover:border-neutral-400 hover:text-neutral-900 disabled:opacity-40"
+                    className="mt-1 flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-app-border-strong px-3 py-1.5 text-[12px] font-semibold text-app-muted transition hover:border-app-faint hover:text-app-text disabled:opacity-40"
                   >
                     <Plus size={13} />
                     Add point
@@ -242,10 +242,10 @@ export function Inspector({
               </Field>
             )}
 
-            <div className="rounded-xl bg-[#F4F2EC] px-3 py-2.5 text-[11.5px] leading-relaxed text-neutral-600">
-              Tip: wrap words in <code className="rounded bg-white px-1 font-semibold text-neutral-900">*asterisks*</code>{" "}
+            <div className="rounded-xl bg-app-soft px-3 py-2.5 text-[11.5px] leading-relaxed text-app-muted">
+              Tip: wrap words in <code className="rounded bg-app-panel px-1 font-semibold text-app-text">*asterisks*</code>{" "}
               to highlight them in the accent colour, e.g.{" "}
-              <span className="font-medium text-neutral-800">Publish before you feel *ready*</span>.
+              <span className="font-medium text-app-text">Publish before you feel *ready*</span>.
             </div>
 
             {usesImage && (
@@ -272,14 +272,14 @@ export function Inspector({
                       onClick={() => onSwitchTemplate(t.id)}
                       className={`rounded-xl border p-2.5 text-left transition ${
                         active
-                          ? "border-[#0E1014] bg-[#0E1014] text-white shadow-sm"
-                          : "border-[#E4E2DB] bg-white hover:border-neutral-400"
+                          ? "border-app-ink bg-app-ink text-app-ink-fg shadow-sm"
+                          : "border-app-border bg-app-panel hover:border-app-faint"
                       }`}
                     >
                       <div className="text-[12.5px] font-bold">{t.name}</div>
                       <div
                         className={`mt-0.5 text-[11px] leading-snug ${
-                          active ? "text-white/65" : "text-neutral-500"
+                          active ? "text-app-ink-fg/70" : "text-app-muted"
                         }`}
                       >
                         {t.blurb}
@@ -288,7 +288,7 @@ export function Inspector({
                   );
                 })}
               </div>
-              <p className="mt-2 text-[11px] leading-snug text-neutral-400">
+              <p className="mt-2 text-[11px] leading-snug text-app-faint">
                 Switching template applies its default palette and fonts.
               </p>
             </Section>
@@ -309,8 +309,8 @@ export function Inspector({
                       }
                       className={`rounded-xl border p-1.5 text-left transition ${
                         active
-                          ? "border-[#0E1014] ring-2 ring-[#0E1014]/15"
-                          : "border-[#E4E2DB] hover:border-neutral-400"
+                          ? "border-app-ink ring-2 ring-app-ring"
+                          : "border-app-border bg-app-panel hover:border-app-faint"
                       }`}
                     >
                       <div
@@ -330,7 +330,7 @@ export function Inspector({
                           style={{ background: preset.palette.accent }}
                         />
                       </div>
-                      <div className="mt-1 px-0.5 text-[11px] font-semibold text-neutral-700">
+                      <div className="mt-1 px-0.5 text-[11px] font-semibold text-app-text">
                         {preset.name}
                       </div>
                     </button>
@@ -343,10 +343,10 @@ export function Inspector({
               <div className="grid grid-cols-2 gap-2.5">
                 {PALETTE_KEYS.map((key) => (
                   <label key={key} className="flex flex-col gap-1">
-                    <span className="text-[11px] font-medium text-neutral-500">
+                    <span className="text-[11px] font-medium text-app-muted">
                       {PALETTE_LABELS[key]}
                     </span>
-                    <span className="flex items-center gap-2 rounded-lg border border-[#E4E2DB] bg-white p-1">
+                    <span className="flex items-center gap-2 rounded-lg border border-app-border bg-app-input p-1">
                       <input
                         type="color"
                         value={deck.palette[key]}
@@ -364,7 +364,7 @@ export function Inspector({
                         }
                         className="h-7 w-8 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0"
                       />
-                      <span className="truncate text-[11px] font-medium uppercase text-neutral-500">
+                      <span className="truncate text-[11px] font-medium uppercase text-app-muted">
                         {deck.palette[key]}
                       </span>
                     </span>
@@ -384,8 +384,8 @@ export function Inspector({
                       onClick={() => onDeckPatch({ fontPairId: pair.id })}
                       className={`flex items-center justify-between rounded-xl border px-3 py-2 text-left transition ${
                         active
-                          ? "border-[#0E1014] bg-[#0E1014] text-white"
-                          : "border-[#E4E2DB] bg-white hover:border-neutral-400"
+                          ? "border-app-ink bg-app-ink text-app-ink-fg"
+                          : "border-app-border bg-app-panel hover:border-app-faint"
                       }`}
                     >
                       <span className="flex items-center gap-3">
@@ -401,7 +401,7 @@ export function Inspector({
                       </span>
                       <span
                         className={`text-[10.5px] capitalize ${
-                          active ? "text-white/55" : "text-neutral-400"
+                          active ? "text-app-ink-fg/60" : "text-app-faint"
                         }`}
                       >
                         {pair.heading} · {pair.body}
@@ -445,7 +445,7 @@ export function Inspector({
 
             <Section title="Logo">
               <div className="flex items-center gap-3">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E4E2DB] bg-[#FAF9F6]">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-app-border bg-app-input">
                   {deck.brand.logo ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -454,7 +454,7 @@ export function Inspector({
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <span className="text-[11px] text-neutral-400">None</span>
+                    <span className="text-[11px] text-app-faint">None</span>
                   )}
                 </div>
                 <div className="flex flex-col gap-1.5">
@@ -480,7 +480,7 @@ export function Inspector({
                   <button
                     type="button"
                     onClick={() => logoRef.current?.click()}
-                    className="flex items-center gap-1.5 rounded-lg border border-[#E4E2DB] bg-white px-3 py-1.5 text-[12px] font-semibold text-neutral-800 transition hover:bg-neutral-50"
+                    className="flex items-center gap-1.5 rounded-lg border border-app-border bg-app-panel px-3 py-1.5 text-[12px] font-semibold text-app-text transition hover:bg-app-hover"
                   >
                     <Upload size={13} />
                     Upload logo
@@ -489,7 +489,7 @@ export function Inspector({
                     <button
                       type="button"
                       onClick={() => onBrand({ ...deck.brand, logo: undefined })}
-                      className="flex items-center gap-1.5 px-1 text-[11.5px] font-medium text-neutral-500 transition hover:text-red-600"
+                      className="flex items-center gap-1.5 px-1 text-[11.5px] font-medium text-app-muted transition hover:text-red-500"
                     >
                       <Trash2 size={12} />
                       Remove logo
@@ -499,7 +499,7 @@ export function Inspector({
               </div>
             </Section>
 
-            <div className="rounded-xl bg-[#F4F2EC] px-3 py-2.5 text-[11.5px] leading-relaxed text-neutral-600">
+            <div className="rounded-xl bg-app-soft px-3 py-2.5 text-[11.5px] leading-relaxed text-app-muted">
               Your brand is applied to every slide and remembered as the
               default for new carousels.
             </div>
@@ -519,7 +519,7 @@ function Section({
 }) {
   return (
     <div>
-      <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.13em] text-neutral-500">
+      <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.13em] text-app-muted">
         {title}
       </div>
       {children}
@@ -536,7 +536,7 @@ function Field({
 }) {
   return (
     <div>
-      <div className="mb-1.5 text-[12px] font-semibold text-neutral-700">
+      <div className="mb-1.5 text-[12px] font-semibold text-app-text">
         {label}
       </div>
       {children}

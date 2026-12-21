@@ -2,10 +2,13 @@
 
 import { getDimensions, getFonts, type Deck, type Slide } from "@/lib/deck";
 import type { EditableField, SlideCtx } from "./shared";
+import { AuroraTemplate } from "./templates/Aurora";
 import { BoldTemplate } from "./templates/Bold";
+import { BrutalistTemplate } from "./templates/Brutalist";
 import { EditorialTemplate } from "./templates/Editorial";
 import { ListicleTemplate } from "./templates/Listicle";
 import { MinimalTemplate } from "./templates/Minimal";
+import { OverlayTemplate } from "./templates/Overlay";
 
 export function SlideCanvas({
   deck,
@@ -45,6 +48,15 @@ export function SlideCanvas({
       break;
     case "minimal":
       template = <MinimalTemplate ctx={ctx} />;
+      break;
+    case "aurora":
+      template = <AuroraTemplate ctx={ctx} />;
+      break;
+    case "brutalist":
+      template = <BrutalistTemplate ctx={ctx} />;
+      break;
+    case "overlay":
+      template = <OverlayTemplate ctx={ctx} />;
       break;
     case "bold":
     default:

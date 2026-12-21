@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  TEMPLATE_IDS,
   getPalette,
   uid,
   type Brand,
@@ -27,7 +28,7 @@ export const generateRequestSchema = z
     platform: z.enum(["instagram", "linkedin"]),
     slideCount: z.number().int().min(4).max(10),
     tone: z.string().max(32).optional(),
-    templateId: z.enum(["bold", "editorial", "listicle", "minimal"]),
+    templateId: z.enum(TEMPLATE_IDS),
   })
   .superRefine((v, ctx) => {
     if (v.mode === "topic" && (!v.topic || v.topic.length < 3)) {

@@ -78,7 +78,7 @@ export function ImagePicker({
   return (
     <div className="flex flex-col gap-3">
       {image?.src ? (
-        <div className="relative overflow-hidden rounded-xl border border-[#E4E2DB] bg-neutral-100">
+        <div className="relative overflow-hidden rounded-xl border border-app-border bg-app-soft">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={image.src}
@@ -111,7 +111,7 @@ export function ImagePicker({
           )}
         </div>
       ) : (
-        <div className="flex h-20 items-center justify-center gap-2 rounded-xl border border-dashed border-[#D5D2C9] bg-[#FAF9F6] text-[12px] text-neutral-500">
+        <div className="flex h-20 items-center justify-center gap-2 rounded-xl border border-dashed border-app-border-strong bg-app-input text-[12px] text-app-muted">
           <ImageIcon size={16} />
           No image yet
         </div>
@@ -129,16 +129,16 @@ export function ImagePicker({
           type="button"
           onClick={() => fileRef.current?.click()}
           disabled={uploading}
-          className="flex items-center gap-1.5 rounded-lg border border-[#E4E2DB] bg-white px-3 py-2 text-[12.5px] font-semibold text-neutral-800 transition hover:bg-neutral-50 disabled:opacity-50"
+          className="flex items-center gap-1.5 rounded-lg border border-app-border bg-app-panel px-3 py-2 text-[12.5px] font-semibold text-app-text transition hover:bg-app-hover disabled:opacity-50"
         >
           {uploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
           {uploading ? "Processing…" : image?.src ? "Replace with upload" : "Upload image"}
         </button>
       </div>
-      {uploadError && <p className="text-[11.5px] text-red-600">{uploadError}</p>}
+      {uploadError && <p className="text-[11.5px] text-red-500">{uploadError}</p>}
 
-      <div className="rounded-xl border border-[#E9E7E1] bg-[#FAF9F6] p-3">
-        <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-neutral-500">
+      <div className="rounded-xl border border-app-border bg-app-input p-3">
+        <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-app-muted">
           Stock photos
         </div>
         <form onSubmit={search} className="flex gap-1.5">
@@ -146,18 +146,18 @@ export function ImagePicker({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="e.g. mountain sunrise"
-            className="min-w-0 flex-1 rounded-lg border border-[#E4E2DB] bg-white px-2.5 py-1.5 text-[12.5px] outline-none placeholder:text-neutral-400 focus:border-[#0E1014]"
+            className="min-w-0 flex-1 rounded-lg border border-app-border bg-app-panel px-2.5 py-1.5 text-[12.5px] text-app-text outline-none placeholder:text-app-faint focus:border-app-ink"
           />
           <button
             type="submit"
             disabled={loading || !query.trim()}
-            className="flex items-center gap-1 rounded-lg bg-[#0E1014] px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-[#22262f] disabled:opacity-40"
+            className="flex items-center gap-1 rounded-lg bg-app-ink px-3 py-1.5 text-[12px] font-semibold text-app-ink-fg transition hover:opacity-90 disabled:opacity-40"
           >
             {loading ? <Loader2 size={13} className="animate-spin" /> : <Search size={13} />}
           </button>
         </form>
         {stockMessage && (
-          <p className="mt-2 text-[11.5px] leading-snug text-neutral-500">{stockMessage}</p>
+          <p className="mt-2 text-[11.5px] leading-snug text-app-muted">{stockMessage}</p>
         )}
         {results && results.length > 0 && (
           <div className="mt-2.5 grid max-h-52 grid-cols-4 gap-1.5 overflow-y-auto pr-0.5">
@@ -176,8 +176,8 @@ export function ImagePicker({
                       creditUrl: r.creditUrl,
                     })
                   }
-                  className={`relative aspect-[4/5] overflow-hidden rounded-md bg-neutral-200 ring-offset-1 transition ${
-                    active ? "ring-2 ring-[#0E1014]" : "hover:opacity-85"
+                  className={`relative aspect-[4/5] overflow-hidden rounded-md bg-app-soft ring-offset-1 transition ${
+                    active ? "ring-2 ring-app-ink" : "hover:opacity-85"
                   }`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}

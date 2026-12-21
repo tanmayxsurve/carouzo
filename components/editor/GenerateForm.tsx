@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Loader2, Minus, Plus, Sparkles, Wand2 } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { SlideCanvas } from "@/components/slides/SlideCanvas";
 import { useDeckStore } from "@/lib/store";
 import {
@@ -142,34 +143,37 @@ export function GenerateForm() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F5EF]">
-      <header className="flex h-16 items-center justify-between px-5 sm:px-8">
-        <Link href="/">
+    <div className="min-h-screen bg-app-bg">
+      <header className="flex h-16 items-center justify-between gap-3 px-5 sm:px-8">
+        <Link href="/" className="text-app-text">
           <Logo size={28} />
         </Link>
-        <span className="rounded-full border border-[#E0DCD1] bg-white px-3 py-1.5 text-[11.5px] font-medium text-neutral-500">
-          Saved locally · no signup needed
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="hidden rounded-full border border-app-border bg-app-panel px-3 py-1.5 text-[11.5px] font-medium text-app-muted sm:inline">
+            Saved locally · no signup needed
+          </span>
+          <ThemeToggle />
+        </div>
       </header>
 
       <main className="mx-auto max-w-[760px] px-5 pb-20 pt-4 sm:px-8">
         <div className="animate-fade-up">
-          <div className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-[#0E1014] px-3 py-1.5 text-[11.5px] font-semibold text-[#D7FF3F]">
+          <div className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-app-ink px-3 py-1.5 text-[11.5px] font-semibold text-app-ink-fg">
             <Sparkles size={13} />
             AI carousel maker
           </div>
-          <h1 className="font-display text-[32px] font-extrabold leading-[1.08] tracking-[-0.03em] text-neutral-900 sm:text-[42px]">
+          <h1 className="font-display text-[32px] font-extrabold leading-[1.08] tracking-[-0.03em] text-app-text sm:text-[42px]">
             What should your next carousel be about?
           </h1>
-          <p className="mt-3 max-w-xl text-[14.5px] leading-relaxed text-neutral-500">
+          <p className="mt-3 max-w-xl text-[14.5px] leading-relaxed text-app-muted">
             Describe an idea or paste something you wrote. We&apos;ll write the
             slides, pick a layout and hand you an editable carousel.
           </p>
         </div>
 
-        <div className="mt-8 rounded-3xl border border-[#E4E0D6] bg-white p-5 shadow-[0_20px_60px_-35px_rgba(20,22,26,0.35)] sm:p-6">
+        <div className="mt-8 rounded-3xl border border-app-border bg-app-panel p-5 shadow-[0_20px_60px_-35px_var(--app-shadow-color)] sm:p-6">
           {/* Mode tabs */}
-          <div className="mb-4 flex w-fit items-center rounded-xl bg-[#F1EFEA] p-1">
+          <div className="mb-4 flex w-fit items-center rounded-xl bg-app-soft p-1">
             {(
               [
                 ["topic", "From a topic"],
@@ -186,8 +190,8 @@ export function GenerateForm() {
                 }}
                 className={`rounded-lg px-3.5 py-1.5 text-[12.5px] font-semibold transition ${
                   mode === id
-                    ? "bg-white text-neutral-900 shadow-sm"
-                    : "text-neutral-500 hover:text-neutral-800"
+                    ? "bg-app-panel text-app-text shadow-sm"
+                    : "text-app-muted hover:text-app-text"
                 }`}
               >
                 {label}
@@ -211,7 +215,7 @@ export function GenerateForm() {
                   if ((e.metaKey || e.ctrlKey) && e.key === "Enter") generate();
                 }}
                 placeholder="e.g. 5 lessons from my first year freelancing"
-                className="w-full resize-none rounded-2xl border border-[#E4E0D6] bg-[#FBFAF7] px-4 py-3.5 font-display text-[18px] font-semibold leading-snug tracking-[-0.01em] text-neutral-900 outline-none transition placeholder:font-normal placeholder:text-neutral-400 focus:border-[#0E1014] focus:bg-white focus:ring-4 focus:ring-[#0E1014]/5"
+                className="w-full resize-none rounded-2xl border border-app-border bg-app-input px-4 py-3.5 font-display text-[18px] font-semibold leading-snug tracking-[-0.01em] text-app-text outline-none transition placeholder:font-normal placeholder:text-app-faint focus:border-app-ink focus:bg-app-panel focus:ring-4 focus:ring-app-ring"
               />
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {[
@@ -225,7 +229,7 @@ export function GenerateForm() {
                     type="button"
                     disabled={loading}
                     onClick={() => setTopic(idea)}
-                    className="rounded-full border border-[#E4E0D6] bg-white px-2.5 py-1 text-[11.5px] font-medium text-neutral-500 transition hover:border-neutral-400 hover:text-neutral-800"
+                    className="rounded-full border border-app-border bg-app-panel px-2.5 py-1 text-[11.5px] font-medium text-app-muted transition hover:border-app-faint hover:text-app-text"
                   >
                     {idea}
                   </button>
@@ -244,9 +248,9 @@ export function GenerateForm() {
                   setError(null);
                 }}
                 placeholder="Paste a post, notes, a newsletter or an article — we'll pull out the strongest ideas and turn them into slides."
-                className="w-full resize-y rounded-2xl border border-[#E4E0D6] bg-[#FBFAF7] px-4 py-3.5 text-[14px] leading-relaxed text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-[#0E1014] focus:bg-white focus:ring-4 focus:ring-[#0E1014]/5"
+                className="w-full resize-y rounded-2xl border border-app-border bg-app-input px-4 py-3.5 text-[14px] leading-relaxed text-app-text outline-none transition placeholder:text-app-faint focus:border-app-ink focus:bg-app-panel focus:ring-4 focus:ring-app-ring"
               />
-              <div className="mt-1.5 text-right text-[11px] text-neutral-400">
+              <div className="mt-1.5 text-right text-[11px] text-app-faint">
                 {text.length} / 6000
               </div>
             </>
@@ -254,7 +258,7 @@ export function GenerateForm() {
 
           {/* Template picker */}
           <div className="mt-5">
-            <div className="mb-2 text-[11.5px] font-semibold uppercase tracking-[0.13em] text-neutral-500">
+            <div className="mb-2 text-[11.5px] font-semibold uppercase tracking-[0.13em] text-app-muted">
               Template
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -270,8 +274,8 @@ export function GenerateForm() {
                     onClick={() => setTemplateId(t.id)}
                     className={`group rounded-2xl border p-2 text-left transition ${
                       active
-                        ? "border-[#0E1014] bg-[#0E1014] text-white shadow-md"
-                        : "border-[#E4E0D6] bg-white hover:border-neutral-400"
+                        ? "border-app-ink bg-app-ink text-app-ink-fg shadow-md"
+                        : "border-app-border bg-app-panel hover:border-app-faint"
                     }`}
                   >
                     <div className="mx-auto h-[135px] w-[108px] overflow-hidden rounded-lg">
@@ -295,7 +299,7 @@ export function GenerateForm() {
                       <div className="text-[12px] font-bold">{t.name}</div>
                       <div
                         className={`text-[10.5px] leading-snug ${
-                          active ? "text-white/60" : "text-neutral-500"
+                          active ? "text-app-ink-fg/65" : "text-app-muted"
                         }`}
                       >
                         {t.blurb}
@@ -310,10 +314,10 @@ export function GenerateForm() {
           {/* Options row */}
           <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-4">
             <div>
-              <div className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-[0.13em] text-neutral-500">
+              <div className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-[0.13em] text-app-muted">
                 Platform
               </div>
-              <div className="flex items-center rounded-xl bg-[#F1EFEA] p-1">
+              <div className="flex items-center rounded-xl bg-app-soft p-1">
                 {PLATFORMS.map((p) => (
                   <button
                     key={p.id}
@@ -322,8 +326,8 @@ export function GenerateForm() {
                     onClick={() => setPlatform(p.id)}
                     className={`rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition ${
                       platform === p.id
-                        ? "bg-white text-neutral-900 shadow-sm"
-                        : "text-neutral-500 hover:text-neutral-800"
+                        ? "bg-app-panel text-app-text shadow-sm"
+                        : "text-app-muted hover:text-app-text"
                     }`}
                   >
                     {p.label}
@@ -333,27 +337,27 @@ export function GenerateForm() {
             </div>
 
             <div>
-              <div className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-[0.13em] text-neutral-500">
+              <div className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-[0.13em] text-app-muted">
                 Slides
               </div>
-              <div className="flex items-center gap-1 rounded-xl border border-[#E4E0D6] bg-white p-1">
+              <div className="flex items-center gap-1 rounded-xl border border-app-border bg-app-panel p-1">
                 <button
                   type="button"
                   disabled={loading || slideCount <= 4}
                   onClick={() => setSlideCount((n) => Math.max(4, n - 1))}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-neutral-700 transition hover:bg-neutral-100 disabled:opacity-30"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-app-text transition hover:bg-app-hover disabled:opacity-30"
                   aria-label="Fewer slides"
                 >
                   <Minus size={14} />
                 </button>
-                <span className="w-7 text-center text-[13px] font-bold text-neutral-900">
+                <span className="w-7 text-center text-[13px] font-bold text-app-text">
                   {slideCount}
                 </span>
                 <button
                   type="button"
                   disabled={loading || slideCount >= 10}
                   onClick={() => setSlideCount((n) => Math.min(10, n + 1))}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-neutral-700 transition hover:bg-neutral-100 disabled:opacity-30"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-app-text transition hover:bg-app-hover disabled:opacity-30"
                   aria-label="More slides"
                 >
                   <Plus size={14} />
@@ -362,7 +366,7 @@ export function GenerateForm() {
             </div>
 
             <div className="min-w-0 flex-1">
-              <div className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-[0.13em] text-neutral-500">
+              <div className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-[0.13em] text-app-muted">
                 Tone
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -374,8 +378,8 @@ export function GenerateForm() {
                     onClick={() => setTone(t.id)}
                     className={`rounded-full px-2.5 py-1.5 text-[12px] font-semibold transition ${
                       tone === t.id
-                        ? "bg-[#0E1014] text-[#D7FF3F]"
-                        : "border border-[#E4E0D6] bg-white text-neutral-600 hover:border-neutral-400"
+                        ? "bg-app-ink text-app-ink-fg"
+                        : "border border-app-border bg-app-panel text-app-muted hover:border-app-faint"
                     }`}
                   >
                     {t.label}
@@ -386,7 +390,7 @@ export function GenerateForm() {
           </div>
 
           {error && (
-            <div className="mt-5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-[12.5px] leading-relaxed text-red-800">
+            <div className="mt-5 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-[12.5px] leading-relaxed text-red-500">
               {error}
             </div>
           )}
@@ -395,25 +399,25 @@ export function GenerateForm() {
             type="button"
             onClick={generate}
             disabled={!canSubmit}
-            className="mt-6 flex h-13 w-full items-center justify-center gap-2 rounded-2xl bg-[#0E1014] px-5 py-3.5 text-[14px] font-bold text-white transition hover:bg-[#22262f] disabled:cursor-not-allowed disabled:opacity-45"
+            className="mt-6 flex h-13 w-full items-center justify-center gap-2 rounded-2xl bg-app-ink px-5 py-3.5 text-[14px] font-bold text-app-ink-fg transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
           >
             {loading ? (
               <>
-                <Loader2 size={17} className="animate-spin text-[#D7FF3F]" />
+                <Loader2 size={17} className="animate-spin" />
                 <span>{LOADING_LINES[loadingLine]}</span>
               </>
             ) : (
               <>
-                <Wand2 size={17} className="text-[#D7FF3F]" />
+                <Wand2 size={17} />
                 Generate carousel
-                <span className="ml-1 hidden rounded-md bg-white/10 px-1.5 py-0.5 text-[10.5px] font-medium text-white/60 sm:inline">
+                <span className="ml-1 hidden rounded-md bg-app-ink-fg/15 px-1.5 py-0.5 text-[10.5px] font-medium text-app-ink-fg/70 sm:inline">
                   ⌘ ↵
                 </span>
               </>
             )}
           </button>
 
-          <div className="mt-4 flex flex-col items-center justify-between gap-2 text-[12.5px] text-neutral-500 sm:flex-row">
+          <div className="mt-4 flex flex-col items-center justify-between gap-2 text-[12.5px] text-app-muted sm:flex-row">
             <span>
               Uses Google Gemini · takes ~10 seconds · you can edit everything after.
             </span>
@@ -421,7 +425,7 @@ export function GenerateForm() {
               type="button"
               disabled={loading}
               onClick={startSample}
-              className="inline-flex items-center gap-1 font-semibold text-neutral-800 underline decoration-neutral-300 underline-offset-4 transition hover:decoration-neutral-800 disabled:opacity-40"
+              className="inline-flex items-center gap-1 font-semibold text-app-text underline decoration-app-faint underline-offset-4 transition hover:decoration-app-text disabled:opacity-40"
             >
               Or start from a sample deck
               <ArrowRight size={13} />
@@ -429,7 +433,7 @@ export function GenerateForm() {
           </div>
         </div>
 
-        <p className="mt-5 text-center text-[12px] text-neutral-400">
+        <p className="mt-5 text-center text-[12px] text-app-faint">
           Carousels are saved in this browser&apos;s local storage. Refreshing
           won&apos;t lose your work.
         </p>

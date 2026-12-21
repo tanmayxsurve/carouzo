@@ -49,7 +49,7 @@ export function CanvasStage({
       className="relative flex h-full w-full items-center justify-center overflow-hidden"
       style={{
         background:
-          "radial-gradient(circle at 1px 1px, rgba(20,22,26,0.09) 1px, transparent 0) 0 0 / 22px 22px, #E9E7E1",
+          "radial-gradient(circle at 1px 1px, var(--app-stage-dot) 1px, transparent 0) 0 0 / 22px 22px, var(--app-stage)",
       }}
     >
       <div
@@ -80,7 +80,7 @@ export function CanvasStage({
           type="button"
           onClick={onPrev}
           aria-label="Previous slide"
-          className="absolute left-4 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-black/10 bg-white/90 text-neutral-700 shadow-sm backdrop-blur transition hover:bg-white hover:text-black"
+          className="absolute left-4 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-app-border bg-app-panel/90 text-app-muted shadow-sm backdrop-blur transition hover:bg-app-panel hover:text-app-text"
         >
           <ChevronLeft size={18} />
         </button>
@@ -90,20 +90,20 @@ export function CanvasStage({
           type="button"
           onClick={onNext}
           aria-label="Next slide"
-          className="absolute right-4 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-black/10 bg-white/90 text-neutral-700 shadow-sm backdrop-blur transition hover:bg-white hover:text-black"
+          className="absolute right-4 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-app-border bg-app-panel/90 text-app-muted shadow-sm backdrop-blur transition hover:bg-app-panel hover:text-app-text"
         >
           <ChevronRight size={18} />
         </button>
       )}
 
-      <div className="pointer-events-none absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-black/5 bg-white/90 px-4 py-1.5 text-[12px] font-medium text-neutral-600 shadow-sm backdrop-blur">
-        <span className="font-semibold text-neutral-900">
+      <div className="pointer-events-none absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-app-border bg-app-panel/90 px-4 py-1.5 text-[12px] font-medium text-app-muted shadow-sm backdrop-blur">
+        <span className="font-semibold text-app-text">
           {index + 1} / {total}
         </span>
-        <span className="h-3 w-px bg-black/10" />
+        <span className="h-3 w-px bg-app-border" />
         <span>{layoutLabel}</span>
-        <span className="hidden h-3 w-px bg-black/10 sm:block" />
-        <span className="hidden text-neutral-400 sm:block">
+        <span className="hidden h-3 w-px bg-app-border sm:block" />
+        <span className="hidden text-app-faint sm:block">
           Click any text to edit
         </span>
       </div>

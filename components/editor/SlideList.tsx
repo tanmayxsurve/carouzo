@@ -48,10 +48,10 @@ export function SlideList({
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between px-4 pb-2 pt-3.5">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-500">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-app-muted">
           Slides
         </span>
-        <span className="text-[11px] font-medium text-neutral-400">
+        <span className="text-[11px] font-medium text-app-faint">
           {deck.slides.length}
         </span>
       </div>
@@ -67,8 +67,8 @@ export function SlideList({
                   onClick={() => onSelect(s.id)}
                   className={`group relative block w-full rounded-lg text-left outline-none transition ${
                     active
-                      ? "ring-2 ring-[#0E1014] ring-offset-2 ring-offset-white"
-                      : "ring-1 ring-black/10 hover:ring-black/30"
+                      ? "ring-2 ring-app-ink ring-offset-2 ring-offset-app-panel"
+                      : "ring-1 ring-app-border hover:ring-app-faint"
                   }`}
                   style={{ width: TW, height: th }}
                   aria-label={`Slide ${i + 1}`}
@@ -96,8 +96,8 @@ export function SlideList({
                   <span
                     className={`absolute left-1.5 top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold ${
                       active
-                        ? "bg-[#0E1014] text-[#D7FF3F]"
-                        : "bg-white/95 text-neutral-700 shadow ring-1 ring-black/10"
+                        ? "bg-app-ink text-app-ink-fg"
+                        : "bg-app-panel/95 text-app-text shadow ring-1 ring-app-border"
                     }`}
                   >
                     {i + 1}
@@ -134,7 +134,7 @@ export function SlideList({
                     >
                       <Trash2 size={13} />
                     </ActionBtn>
-                    <span className="ml-auto text-[10px] font-medium uppercase tracking-wide text-neutral-400">
+                    <span className="ml-auto text-[10px] font-medium uppercase tracking-wide text-app-faint">
                       {LAYOUTS.find((l) => l.id === s.layout)?.label}
                     </span>
                   </div>
@@ -147,10 +147,10 @@ export function SlideList({
 
       <div
         ref={addRef}
-        className="relative border-t border-[#E7E5DF] p-3"
+        className="relative border-t border-app-border p-3"
       >
         {addOpen && (
-          <div className="absolute bottom-full left-3 right-3 z-20 mb-1 rounded-xl border border-black/10 bg-white p-1.5 shadow-xl">
+          <div className="absolute bottom-full left-3 right-3 z-20 mb-1 rounded-xl border border-app-border bg-app-panel p-1.5 shadow-xl">
             {LAYOUTS.map((l) => (
               <button
                 key={l.id}
@@ -159,12 +159,12 @@ export function SlideList({
                   onAdd(l.id);
                   setAddOpen(false);
                 }}
-                className="flex w-full flex-col rounded-lg px-2.5 py-1.5 text-left hover:bg-neutral-100"
+                className="flex w-full flex-col rounded-lg px-2.5 py-1.5 text-left hover:bg-app-hover"
               >
-                <span className="text-[12.5px] font-semibold text-neutral-900">
+                <span className="text-[12.5px] font-semibold text-app-text">
                   {l.label}
                 </span>
-                <span className="text-[11px] leading-tight text-neutral-500">
+                <span className="text-[11px] leading-tight text-app-muted">
                   {l.hint}
                 </span>
               </button>
@@ -174,7 +174,7 @@ export function SlideList({
         <button
           type="button"
           onClick={() => setAddOpen((v) => !v)}
-          className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#0E1014] px-3 py-2 text-[12.5px] font-semibold text-white transition hover:bg-[#22262f]"
+          className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-app-ink px-3 py-2 text-[12.5px] font-semibold text-app-ink-fg transition hover:opacity-90"
         >
           <Plus size={14} />
           Add slide
@@ -204,8 +204,8 @@ function ActionBtn({
       aria-label={title}
       disabled={disabled}
       onClick={onClick}
-      className={`flex h-7 w-7 items-center justify-center rounded-md border border-[#E4E2DB] bg-white text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-35 ${
-        danger ? "hover:border-red-200 hover:bg-red-50 hover:text-red-600" : ""
+      className={`flex h-7 w-7 items-center justify-center rounded-md border border-app-border bg-app-panel text-app-muted transition hover:bg-app-hover hover:text-app-text disabled:cursor-not-allowed disabled:opacity-35 ${
+        danger ? "hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-500" : ""
       }`}
     >
       {children}

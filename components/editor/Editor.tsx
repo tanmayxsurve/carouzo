@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { LogoMark } from "@/components/Logo";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { useDeckStore } from "@/lib/store";
 import {
   ASPECTS,
@@ -107,7 +108,7 @@ export function Editor({ deckId }: { deckId: string }) {
 
   if (!hydrated) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-paper text-[13px] text-neutral-500">
+      <div className="flex min-h-screen items-center justify-center bg-app-bg text-[13px] text-app-muted">
         <Loader2 size={18} className="mr-2 animate-spin" />
         Loading your carousels…
       </div>
@@ -116,20 +117,20 @@ export function Editor({ deckId }: { deckId: string }) {
 
   if (!deck) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-paper px-6 text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0E1014] text-[#D7FF3F]">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-app-bg px-6 text-center">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-app-ink text-app-ink-fg">
           <LogoMark size={30} />
         </div>
-        <h1 className="font-display text-xl font-bold text-neutral-900">
+        <h1 className="font-display text-xl font-bold text-app-text">
           Carousel not found
         </h1>
-        <p className="max-w-sm text-[13px] leading-relaxed text-neutral-500">
+        <p className="max-w-sm text-[13px] leading-relaxed text-app-muted">
           Saved carousels live in this browser&apos;s local storage. Create a
           new one to get started.
         </p>
         <Link
           href="/editor"
-          className="mt-2 rounded-xl bg-[#0E1014] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#22262f]"
+          className="mt-2 rounded-xl bg-app-ink px-4 py-2.5 text-[13px] font-semibold text-app-ink-fg transition hover:opacity-90"
         >
           Create a carousel
         </Link>
@@ -207,13 +208,13 @@ export function Editor({ deckId }: { deckId: string }) {
   };
 
   return (
-    <div className="flex h-screen min-h-0 flex-col overflow-hidden bg-[#F7F5EF]">
+    <div className="flex h-screen min-h-0 flex-col overflow-hidden bg-app-bg">
       {/* Top bar */}
-      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-[#E4E2DB] bg-white px-3">
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-app-border bg-app-panel px-3">
         <Link
           href="/"
           title="Back to home"
-          className="flex shrink-0 items-center gap-2 rounded-lg px-1.5 py-1.5 transition hover:bg-neutral-100"
+          className="flex shrink-0 items-center gap-2 rounded-lg px-1.5 py-1.5 text-app-text transition hover:bg-app-hover"
         >
           <LogoMark size={26} />
         </Link>
@@ -225,10 +226,10 @@ export function Editor({ deckId }: { deckId: string }) {
             patchDeck({ title: e.target.value }, "deck-title")
           }
           aria-label="Carousel title"
-          className="hidden w-40 shrink-0 rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-[13.5px] font-semibold text-neutral-900 outline-none transition hover:bg-neutral-100 focus:border-[#DAD7CF] focus:bg-white md:block xl:w-72"
+          className="hidden w-40 shrink-0 rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-[13.5px] font-semibold text-app-text outline-none transition hover:bg-app-hover focus:border-app-border-strong focus:bg-app-input md:block xl:w-72"
         />
 
-        <div className="mx-1 hidden h-5 w-px bg-[#E4E2DB] md:block" />
+        <div className="mx-1 hidden h-5 w-px bg-app-border md:block" />
 
         <div className="hidden md:block">
           <Segmented
@@ -247,13 +248,14 @@ export function Editor({ deckId }: { deckId: string }) {
         </div>
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          <ThemeToggle className="border-transparent bg-transparent" />
           <button
             type="button"
             title="Undo (Ctrl+Z)"
             aria-label="Undo"
             onClick={undo}
             disabled={pastLen === 0}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900 disabled:opacity-30"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-app-muted transition hover:bg-app-hover hover:text-app-text disabled:opacity-30"
           >
             <Undo2 size={16} />
           </button>
@@ -263,7 +265,7 @@ export function Editor({ deckId }: { deckId: string }) {
             aria-label="Redo"
             onClick={redo}
             disabled={futureLen === 0}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900 disabled:opacity-30"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-app-muted transition hover:bg-app-hover hover:text-app-text disabled:opacity-30"
           >
             <Redo2 size={16} />
           </button>
@@ -272,7 +274,7 @@ export function Editor({ deckId }: { deckId: string }) {
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-label="Edit slide"
-            className="flex items-center gap-1.5 rounded-lg border border-[#E4E2DB] bg-white px-3 py-2 text-[12.5px] font-semibold text-neutral-800 transition hover:bg-neutral-50 lg:hidden"
+            className="flex items-center gap-1.5 rounded-lg border border-app-border bg-app-panel px-3 py-2 text-[12.5px] font-semibold text-app-text transition hover:bg-app-hover lg:hidden"
           >
             <SlidersHorizontal size={14} />
             <span className="hidden sm:inline">Edit</span>
@@ -282,7 +284,7 @@ export function Editor({ deckId }: { deckId: string }) {
             type="button"
             onClick={() => setPreview(true)}
             aria-label="Preview"
-            className="flex items-center gap-1.5 rounded-lg border border-[#E4E2DB] bg-white px-3 py-2 text-[12.5px] font-semibold text-neutral-800 transition hover:bg-neutral-50"
+            className="flex items-center gap-1.5 rounded-lg border border-app-border bg-app-panel px-3 py-2 text-[12.5px] font-semibold text-app-text transition hover:bg-app-hover"
           >
             <Eye size={14} />
             <span className="hidden sm:inline">Preview</span>
@@ -293,7 +295,7 @@ export function Editor({ deckId }: { deckId: string }) {
               type="button"
               onClick={() => setExportMenu((v) => !v)}
               disabled={!!exportState}
-              className="flex items-center gap-1.5 rounded-lg bg-[#0E1014] px-3.5 py-2 text-[12.5px] font-semibold text-white transition hover:bg-[#22262f] disabled:opacity-70"
+              className="flex items-center gap-1.5 rounded-lg bg-app-ink px-3.5 py-2 text-[12.5px] font-semibold text-app-ink-fg transition hover:opacity-90 disabled:opacity-70"
             >
               {exportState ? (
                 <Loader2 size={14} className="animate-spin" />
@@ -309,7 +311,7 @@ export function Editor({ deckId }: { deckId: string }) {
                   className="fixed inset-0 z-30"
                   onClick={() => setExportMenu(false)}
                 />
-                <div className="absolute right-0 top-full z-40 mt-2 w-80 rounded-2xl border border-black/10 bg-white p-1.5 shadow-2xl">
+                <div className="absolute right-0 top-full z-40 mt-2 w-80 rounded-2xl border border-app-border bg-app-panel p-1.5 shadow-2xl">
                   <ExportOption
                     icon={<FileImage size={17} />}
                     title="Download PNG images (.zip)"
@@ -324,7 +326,7 @@ export function Editor({ deckId }: { deckId: string }) {
                     recommended={platformInfo.exportKind === "pdf"}
                     onClick={() => runExport("pdf")}
                   />
-                  <p className="px-3 pb-2 pt-1.5 text-[11px] leading-snug text-neutral-400">
+                  <p className="px-3 pb-2 pt-1.5 text-[11px] leading-snug text-app-faint">
                     {platformInfo.hint} Everything is rendered in your browser at full
                     resolution.
                   </p>
@@ -335,7 +337,7 @@ export function Editor({ deckId }: { deckId: string }) {
 
           <Link
             href="/editor"
-            className="ml-0.5 flex items-center gap-1 rounded-lg border border-[#E4E2DB] bg-white px-3 py-2 text-[12.5px] font-semibold text-neutral-800 transition hover:bg-neutral-50"
+            className="ml-0.5 flex items-center gap-1 rounded-lg border border-app-border bg-app-panel px-3 py-2 text-[12.5px] font-semibold text-app-text transition hover:bg-app-hover"
           >
             <Plus size={14} />
             New
@@ -345,7 +347,7 @@ export function Editor({ deckId }: { deckId: string }) {
 
       {/* Body */}
       <div className="flex min-h-0 flex-1">
-        <aside className="hidden w-[212px] shrink-0 flex-col border-r border-[#E4E2DB] bg-white md:flex">
+        <aside className="hidden w-[212px] shrink-0 flex-col border-r border-app-border bg-app-panel md:flex">
           <SlideList
             deck={deck}
             selectedId={slide.id}
@@ -368,7 +370,7 @@ export function Editor({ deckId }: { deckId: string }) {
           />
         </main>
 
-        <aside className="hidden w-[338px] shrink-0 flex-col border-l border-[#E4E2DB] bg-white lg:flex">
+        <aside className="hidden w-[338px] shrink-0 flex-col border-l border-app-border bg-app-panel lg:flex">
           <Inspector
             deck={deck}
             slide={slide}
@@ -387,16 +389,16 @@ export function Editor({ deckId }: { deckId: string }) {
             className="absolute inset-0 bg-black/40"
             onClick={() => setDrawerOpen(false)}
           />
-          <div className="absolute right-0 top-0 flex h-full w-[min(340px,92vw)] flex-col bg-white shadow-2xl">
-            <div className="flex h-11 shrink-0 items-center justify-between border-b border-[#E4E2DB] pl-4 pr-2">
-              <span className="text-[11.5px] font-bold uppercase tracking-[0.13em] text-neutral-500">
+          <div className="absolute right-0 top-0 flex h-full w-[min(340px,92vw)] flex-col bg-app-panel shadow-2xl">
+            <div className="flex h-11 shrink-0 items-center justify-between border-b border-app-border pl-4 pr-2">
+              <span className="text-[11.5px] font-bold uppercase tracking-[0.13em] text-app-muted">
                 Edit slide
               </span>
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Close editor panel"
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-app-muted transition hover:bg-app-hover hover:text-app-text"
               >
                 <X size={16} />
               </button>
@@ -426,14 +428,14 @@ export function Editor({ deckId }: { deckId: string }) {
       )}
 
       {exportState && (
-        <div className="pointer-events-none fixed bottom-6 left-1/2 z-[60] w-[min(360px,90vw)] -translate-x-1/2 rounded-2xl border border-black/10 bg-white p-4 shadow-2xl">
-          <div className="flex items-center gap-2.5 text-[13px] font-semibold text-neutral-900">
+        <div className="pointer-events-none fixed bottom-6 left-1/2 z-[60] w-[min(360px,90vw)] -translate-x-1/2 rounded-2xl border border-app-border bg-app-panel p-4 shadow-2xl">
+          <div className="flex items-center gap-2.5 text-[13px] font-semibold text-app-text">
             <Loader2 size={15} className="animate-spin" />
             {exportState.progress.label}
           </div>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-neutral-200">
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-app-border">
             <div
-              className="h-full rounded-full bg-[#0E1014] transition-all"
+              className="h-full rounded-full bg-app-ink transition-all"
               style={{
                 width: `${Math.round(
                   (exportState.progress.current /
@@ -443,14 +445,14 @@ export function Editor({ deckId }: { deckId: string }) {
               }}
             />
           </div>
-          <div className="mt-1.5 text-right text-[11px] font-medium text-neutral-400">
+          <div className="mt-1.5 text-right text-[11px] font-medium text-app-faint">
             {exportState.progress.current} / {exportState.progress.total}
           </div>
         </div>
       )}
 
       {toast && (
-        <div className="fixed bottom-6 left-1/2 z-[70] -translate-x-1/2 rounded-full bg-[#0E1014] px-4 py-2 text-[12.5px] font-medium text-white shadow-xl">
+        <div className="fixed bottom-6 left-1/2 z-[70] -translate-x-1/2 rounded-full bg-app-ink px-4 py-2 text-[12.5px] font-medium text-app-ink-fg shadow-xl">
           {toast}
         </div>
       )}
@@ -472,7 +474,7 @@ function Segmented({
   return (
     <div
       title={title}
-      className="flex shrink-0 items-center rounded-lg bg-[#F1EFEA] p-0.5"
+      className="flex shrink-0 items-center rounded-lg bg-app-soft p-0.5"
     >
       {options.map((o) => (
         <button
@@ -481,8 +483,8 @@ function Segmented({
           onClick={() => onChange(o.id)}
           className={`rounded-md px-2.5 py-1.5 text-[12px] font-semibold transition ${
             value === o.id
-              ? "bg-white text-neutral-900 shadow-sm"
-              : "text-neutral-500 hover:text-neutral-800"
+              ? "bg-app-panel text-app-text shadow-sm"
+              : "text-app-muted hover:text-app-text"
           }`}
         >
           {o.label}
@@ -509,21 +511,21 @@ function ExportOption({
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-[#F4F2EC]"
+      className="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-app-hover"
     >
-      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0E1014] text-[#D7FF3F]">
+      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-app-ink text-app-ink-fg">
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2 text-[12.5px] font-bold text-neutral-900">
+        <span className="flex items-center gap-2 text-[12.5px] font-bold text-app-text">
           {title}
           {recommended && (
-            <span className="whitespace-nowrap rounded-full bg-[#D7FF3F] px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-[#0E1014]">
+            <span className="whitespace-nowrap rounded-full bg-app-accent px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-app-accent-fg">
               Recommended
             </span>
           )}
         </span>
-        <span className="mt-0.5 block text-[11.5px] leading-snug text-neutral-500">
+        <span className="mt-0.5 block text-[11.5px] leading-snug text-app-muted">
           {sub}
         </span>
       </span>

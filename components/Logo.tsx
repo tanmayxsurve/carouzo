@@ -16,13 +16,7 @@ export function LogoMark({ size = 32 }: { size?: number }) {
   );
 }
 
-export function Logo({
-  dark,
-  size = 32,
-}: {
-  dark?: boolean;
-  size?: number;
-}) {
+export function Logo({ size = 32 }: { size?: number }) {
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
       <LogoMark size={size} />
@@ -32,7 +26,7 @@ export function Logo({
           fontWeight: 800,
           fontSize: Math.round(size * 0.62),
           letterSpacing: "-0.03em",
-          color: dark ? "#F7F5EF" : "#14161A",
+          color: "currentColor",
         }}
       >
         Carousel

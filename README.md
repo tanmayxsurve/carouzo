@@ -7,8 +7,9 @@ Built with Next.js 15 (App Router), TypeScript, Tailwind CSS v4, Zustand, Google
 ## What's included
 
 - **AI generation** — topic or pasted text → structured carousel (cover, text, list, image, quote, CTA slides) via Gemini with a strict JSON schema and Zod validation.
-- **4 templates** — Bold Statement, Editorial, Listicle and Minimal Card — each with cover, text, list, image, quote and CTA layouts, in 4:5 (1080×1350) and 1:1 (1080×1080).
-- **6 palettes + custom colours + 4 font pairs** — switching template applies its defaults; every slide follows token changes instantly.
+- **7 templates** — Bold Statement, Editorial, Listicle, Minimal Card, Aurora, Brutalist and Photo Overlay — each with cover, text, list, image, quote and CTA layouts, in 4:5 (1080×1350) and 1:1 (1080×1080).
+- **8 palettes + custom colours + 4 font pairs** — switching template applies its defaults; every slide follows token changes instantly.
+- **Light and dark mode** — app-wide theme toggle on the landing page, generate screen and editor. Defaults to your system preference, remembers your choice in `localStorage`, and avoids a flash on load.
 - **Visual editor** — slide thumbnails (add, duplicate, delete, reorder), click-to-edit text right on the canvas, `*asterisks*` for accent highlights, layout switching, bullet editing.
 - **Brand kit** — name, handle and logo applied to every slide and remembered for new carousels.
 - **Images** — uploads (resized/compressed in the browser) and stock photo search via Unsplash, with credit links.
@@ -42,6 +43,8 @@ Without `GEMINI_API_KEY` the generate endpoint returns a friendly "not configure
 
 ```
 app/
+  globals.css                  Tailwind v4 semantic app tokens for light + dark themes
+  layout.tsx                   Fonts + pre-paint theme bootstrap script
   page.tsx                     Landing page
   editor/page.tsx              Generate screen (topic / paste text)
   editor/[id]/page.tsx         Editor for a saved deck
@@ -52,8 +55,9 @@ components/
   editor/                      Editor shell, slide list, canvas stage, inspector,
                                image picker, preview modal, generate form
   slides/SlideCanvas.tsx       Dispatches to a template renderer at fixed canvas size
-  slides/templates/            Bold, Editorial, Listicle, Minimal
+  slides/templates/            Bold, Editorial, Listicle, Minimal, Aurora, Brutalist, Overlay
   slides/shared.tsx            Editable text, highlight parsing, image slots, brand mark
+  ThemeToggle.tsx              Light/dark switch persisted to localStorage
 lib/
   deck.ts                      Types, layouts, palettes, fonts, deck mutations
   templates.ts                 Template registry + sample deck
@@ -68,7 +72,8 @@ Key design choices:
 - **Slides are HTML/CSS, not images.** The LLM returns structured slide JSON; templates render it with fixed pixel dimensions 1080px wide, scaled in the editor with `transform: scale()`. Text stays crisp and editable, and exports are deterministic.
 - **Inline editing** uses `contentEditable` fields that round-trip to `*highlight*` markup, so previews/exports show coloured spans while editing stays WYSIWYG.
 - **Export** mounts each slide offscreen at full resolution, waits for fonts and images, captures a PNG with `modern-screenshot` (CORS-enabled for stock photos), then zips the PNGs or embeds them into a jsPDF document (one page per slide).
-- **AI output is normalised** before it reaches the editor: first slide is forced to `cover`, last to `cta`, stray middle covers/CTAs become `text`, bullets are cleaned and padded, and stock photos are attached to image slides (and Editorial cover slides).
+- **AI output is normalised** before it reaches the editor: first slide is forced to `cover`, last to `cta`, stray middle covers/CTAs become `text`, bullets are cleaned and padded, and stock photos are attached to image slides (and Editorial/Photo Overlay covers).
+- **UI theming** uses CSS custom properties exposed to Tailwind v4 (`bg-app-panel`, `text-app-muted`, …) with a `.dark` class on `<html>`. Slide canvases keep their own palettes so exported posts look identical in either mode.
 
 ## Scripts
 

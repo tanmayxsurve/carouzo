@@ -14,6 +14,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { SlideCanvas } from "@/components/slides/SlideCanvas";
 import { TEMPLATES, buildSampleDeck } from "@/lib/templates";
 import type { Deck, TemplateId } from "@/lib/deck";
@@ -78,8 +79,8 @@ const FEATURES = [
   },
   {
     icon: LayoutTemplate,
-    title: "4 templates, 6 layouts",
-    body: "Bold, Editorial, Listicle and Minimal — each with cover, text, list, image, quote and CTA layouts.",
+    title: "7 templates, 6 layouts",
+    body: "Bold, Editorial, Listicle, Minimal, Aurora, Brutalist and Overlay — each with cover, text, list, image, quote and CTA layouts.",
   },
   {
     icon: PencilLine,
@@ -138,31 +139,34 @@ export function Landing() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0E1014] text-[#F7F5EF]">
+    <div className="min-h-screen bg-app-bg text-app-text">
       {/* Nav */}
-      <header className="sticky top-0 z-40 border-b border-white/5 bg-[#0E1014]/85 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-app-border bg-app-bg/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
           <Link href="/">
-            <Logo dark size={28} />
+            <Logo size={28} />
           </Link>
-          <nav className="hidden items-center gap-7 text-[13px] font-medium text-white/60 md:flex">
-            <a href="#how" className="transition hover:text-white">
+          <nav className="hidden items-center gap-7 text-[13px] font-medium text-app-muted md:flex">
+            <a href="#how" className="transition hover:text-app-text">
               How it works
             </a>
-            <a href="#templates" className="transition hover:text-white">
+            <a href="#templates" className="transition hover:text-app-text">
               Templates
             </a>
-            <a href="#features" className="transition hover:text-white">
+            <a href="#features" className="transition hover:text-app-text">
               Features
             </a>
           </nav>
-          <Link
-            href="/editor"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#D7FF3F] px-4 py-2 text-[13px] font-bold text-[#0E1014] transition hover:bg-[#E4FF7A]"
-          >
-            Open the editor
-            <ArrowRight size={14} />
-          </Link>
+          <div className="flex items-center gap-2">
+            <ThemeToggle className="h-9 border-app-border bg-app-panel" />
+            <Link
+              href="/editor"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#D7FF3F] px-4 py-2 text-[13px] font-bold text-[#0E1014] transition hover:bg-[#E4FF7A]"
+            >
+              Open the editor
+              <ArrowRight size={14} />
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -172,19 +176,19 @@ export function Landing() {
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "radial-gradient(60% 45% at 50% 0%, rgba(215,255,63,0.13) 0%, transparent 70%)",
+              "radial-gradient(60% 45% at 50% 0%, var(--app-glow) 0%, transparent 70%)",
           }}
         />
         <div className="relative mx-auto max-w-6xl px-5 pb-10 pt-16 text-center sm:px-8 sm:pt-24">
-          <div className="animate-fade-up mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-[12px] font-semibold text-[#D7FF3F]">
+          <div className="animate-fade-up mb-6 inline-flex items-center gap-2 rounded-full bg-app-ink px-3.5 py-1.5 text-[12px] font-semibold text-app-ink-fg">
             <Sparkles size={13} />
             AI carousel maker for Instagram &amp; LinkedIn
           </div>
           <h1 className="animate-fade-up font-display mx-auto max-w-4xl text-[42px] font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-[68px]">
             Turn one idea into a{" "}
-            <span className="text-[#D7FF3F]">swipe-worthy</span> carousel.
+            <span className="text-app-highlight">swipe-worthy</span> carousel.
           </h1>
-          <p className="animate-fade-up mx-auto mt-6 max-w-2xl text-[16px] leading-relaxed text-white/60 sm:text-[18px]">
+          <p className="animate-fade-up mx-auto mt-6 max-w-2xl text-[16px] leading-relaxed text-app-muted sm:text-[18px]">
             Describe a topic or paste something you wrote. Carousel drafts the
             slides, writes the copy and designs the layout — you click, tweak
             and export in minutes.
@@ -192,14 +196,14 @@ export function Landing() {
 
           <form
             onSubmit={start}
-            className="animate-fade-up mx-auto mt-9 flex max-w-2xl items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.06] p-2 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)] backdrop-blur"
+            className="animate-fade-up mx-auto mt-9 flex max-w-2xl items-center gap-2 rounded-2xl border border-app-border bg-app-panel p-2 shadow-[0_30px_80px_-30px_var(--app-shadow-color)] backdrop-blur"
           >
-            <Wand2 size={18} className="ml-2.5 shrink-0 text-[#D7FF3F]" />
+            <Wand2 size={18} className="ml-2.5 shrink-0 text-app-highlight" />
             <input
               value={idea}
               onChange={(e) => setIdea(e.target.value)}
               placeholder="e.g. 5 lessons from freelancing"
-              className="min-w-0 flex-1 bg-transparent px-1.5 py-2.5 text-[15px] text-white outline-none placeholder:text-white/35"
+              className="min-w-0 flex-1 bg-transparent px-1.5 py-2.5 text-[15px] text-app-text outline-none placeholder:text-app-faint"
               aria-label="Describe your carousel idea"
             />
             <button
@@ -210,7 +214,7 @@ export function Landing() {
               <ArrowRight size={15} />
             </button>
           </form>
-          <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2 text-[12px] text-white/45">
+          <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2 text-[12px] text-app-faint">
             <span>Try:</span>
             {[
               "5 LinkedIn growth tips",
@@ -221,13 +225,13 @@ export function Landing() {
                 key={s}
                 type="button"
                 onClick={() => setIdea(s)}
-                className="rounded-full border border-white/10 px-2.5 py-1 text-white/65 transition hover:border-white/30 hover:text-white"
+                className="rounded-full border border-app-border px-2.5 py-1 text-app-muted transition hover:border-app-faint hover:text-app-text"
               >
                 {s}
               </button>
             ))}
           </div>
-          <p className="mt-4 text-[12px] text-white/35">
+          <p className="mt-4 text-[11.5px] font-medium tracking-[0.02em] text-app-faint">
             Free to try · no signup · works for 4:5 and 1:1 posts
           </p>
 
@@ -268,13 +272,13 @@ export function Landing() {
       </section>
 
       {/* How it works */}
-      <section id="how" className="border-t border-white/5 bg-[#0B0D10]">
+      <section id="how" className="border-t border-app-border bg-app-bg-alt">
         <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-24">
           <div className="max-w-2xl">
-            <div className="text-[12px] font-bold uppercase tracking-[0.2em] text-[#D7FF3F]">
+            <div className="text-[12px] font-bold uppercase tracking-[0.2em] text-app-highlight">
               How it works
             </div>
-            <h2 className="font-display mt-3 text-[32px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[42px]">
+            <h2 className="font-display mt-3 text-[32px] font-extrabold leading-tight tracking-[-0.03em] text-app-text sm:text-[42px]">
               From blank page to post in three steps.
             </h2>
           </div>
@@ -282,15 +286,15 @@ export function Landing() {
             {STEPS.map((s) => (
               <div
                 key={s.n}
-                className="rounded-3xl border border-white/8 bg-white/[0.03] p-7"
+                className="rounded-3xl border border-app-border bg-app-card p-7"
               >
-                <div className="font-display text-[13px] font-bold tracking-[0.16em] text-[#D7FF3F]">
+                <div className="font-display text-[13px] font-bold tracking-[0.16em] text-app-highlight">
                   {s.n}
                 </div>
-                <h3 className="font-display mt-4 text-[20px] font-bold tracking-[-0.02em]">
+                <h3 className="font-display mt-4 text-[20px] font-bold tracking-[-0.02em] text-app-text">
                   {s.title}
                 </h3>
-                <p className="mt-2.5 text-[14px] leading-relaxed text-white/55">
+                <p className="mt-2.5 text-[14px] leading-relaxed text-app-muted">
                   {s.body}
                 </p>
               </div>
@@ -300,30 +304,30 @@ export function Landing() {
       </section>
 
       {/* Templates */}
-      <section id="templates" className="border-t border-white/5">
+      <section id="templates" className="border-t border-app-border">
         <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-24">
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
             <div className="max-w-2xl">
-              <div className="text-[12px] font-bold uppercase tracking-[0.2em] text-[#D7FF3F]">
+              <div className="text-[12px] font-bold uppercase tracking-[0.2em] text-app-highlight">
                 Templates
               </div>
-              <h2 className="font-display mt-3 text-[32px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[42px]">
+              <h2 className="font-display mt-3 text-[32px] font-extrabold leading-tight tracking-[-0.03em] text-app-text sm:text-[42px]">
                 Pick a look. The AI fills it in.
               </h2>
-              <p className="mt-3 text-[15px] leading-relaxed text-white/55">
+              <p className="mt-3 text-[15px] leading-relaxed text-app-muted">
                 Each template ships with six layouts — cover, text, list,
                 image, quote and CTA — so your carousel has rhythm instead of
                 ten identical slides.
               </p>
             </div>
           </div>
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-12 flex flex-wrap justify-center gap-5">
             {TEMPLATES.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => openTemplate(t.id)}
-                className="group rounded-3xl border border-white/8 bg-white/[0.03] p-4 text-left transition hover:border-[#D7FF3F]/50 hover:bg-white/[0.06]"
+                className="group w-full rounded-3xl border border-app-border bg-app-card p-4 text-left transition hover:border-app-highlight/50 hover:bg-app-hover sm:w-[calc(50%-10px)] lg:w-[calc(25%-15px)]"
               >
                 <div className="overflow-hidden rounded-2xl">
                   <SlideThumb
@@ -334,14 +338,14 @@ export function Landing() {
                   />
                 </div>
                 <div className="mt-4 flex items-center justify-between gap-2 px-1">
-                  <div className="font-display text-[16px] font-bold tracking-[-0.01em]">
+                  <div className="font-display text-[16px] font-bold tracking-[-0.01em] text-app-text">
                     {t.name}
                   </div>
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/8 text-white/60 transition group-hover:bg-[#D7FF3F] group-hover:text-[#0E1014]">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-app-soft text-app-muted transition group-hover:bg-app-accent group-hover:text-app-accent-fg">
                     <ArrowRight size={14} />
                   </span>
                 </div>
-                <p className="mt-1.5 px-1 text-[13px] leading-relaxed text-white/50">
+                <p className="mt-1.5 px-1 text-[13px] leading-relaxed text-app-muted">
                   {t.description}
                 </p>
               </button>
@@ -351,13 +355,13 @@ export function Landing() {
       </section>
 
       {/* Features */}
-      <section id="features" className="border-t border-white/5 bg-[#0B0D10]">
+      <section id="features" className="border-t border-app-border bg-app-bg-alt">
         <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-24">
           <div className="max-w-2xl">
-            <div className="text-[12px] font-bold uppercase tracking-[0.2em] text-[#D7FF3F]">
+            <div className="text-[12px] font-bold uppercase tracking-[0.2em] text-app-highlight">
               Features
             </div>
-            <h2 className="font-display mt-3 text-[32px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[42px]">
+            <h2 className="font-display mt-3 text-[32px] font-extrabold leading-tight tracking-[-0.03em] text-app-text sm:text-[42px]">
               A design studio&apos;s worth of carousel work, minus the studio.
             </h2>
           </div>
@@ -365,15 +369,15 @@ export function Landing() {
             {FEATURES.map((f) => (
               <div
                 key={f.title}
-                className="rounded-3xl border border-white/8 bg-white/[0.03] p-6"
+                className="rounded-3xl border border-app-border bg-app-card p-6"
               >
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D7FF3F]/10 text-[#D7FF3F]">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-app-highlight/10 text-app-highlight">
                   <f.icon size={19} />
                 </div>
-                <h3 className="font-display mt-4 text-[17px] font-bold tracking-[-0.01em]">
+                <h3 className="font-display mt-4 text-[17px] font-bold tracking-[-0.01em] text-app-text">
                   {f.title}
                 </h3>
-                <p className="mt-2 text-[13.5px] leading-relaxed text-white/55">
+                <p className="mt-2 text-[13.5px] leading-relaxed text-app-muted">
                   {f.body}
                 </p>
               </div>
@@ -407,17 +411,17 @@ export function Landing() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-white/5">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 py-8 text-[12.5px] text-white/40 sm:flex-row sm:px-8">
-          <Logo dark size={24} />
+      <footer className="border-t border-app-border">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 py-8 text-[12.5px] text-app-faint sm:flex-row sm:px-8">
+          <Logo size={24} />
           <div className="flex items-center gap-5">
-            <Link href="/editor" className="transition hover:text-white">
+            <Link href="/editor" className="transition hover:text-app-text">
               Editor
             </Link>
-            <a href="#templates" className="transition hover:text-white">
+            <a href="#templates" className="transition hover:text-app-text">
               Templates
             </a>
-            <a href="#features" className="transition hover:text-white">
+            <a href="#features" className="transition hover:text-app-text">
               Features
             </a>
           </div>

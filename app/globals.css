@@ -14,6 +14,82 @@
   --color-lime-400: #d7ff3f;
   --color-lime-300: #e4ff7a;
   --color-paper: #f7f5ef;
+
+  /* App chrome tokens — overridden in :root / .dark below. */
+  --color-app-bg: var(--app-bg);
+  --color-app-bg-alt: var(--app-bg-alt);
+  --color-app-panel: var(--app-panel);
+  --color-app-card: var(--app-card);
+  --color-app-soft: var(--app-soft);
+  --color-app-input: var(--app-input);
+  --color-app-border: var(--app-border);
+  --color-app-border-strong: var(--app-border-strong);
+  --color-app-text: var(--app-text);
+  --color-app-muted: var(--app-muted);
+  --color-app-faint: var(--app-faint);
+  --color-app-ink: var(--app-ink);
+  --color-app-ink-fg: var(--app-ink-fg);
+  --color-app-accent: var(--app-accent);
+  --color-app-accent-fg: var(--app-accent-fg);
+  --color-app-hover: var(--app-hover);
+  --color-app-ring: var(--app-ring);
+  --color-app-highlight: var(--app-highlight);
+}
+
+:root {
+  color-scheme: light;
+
+  --app-bg: #f7f5ef;
+  --app-bg-alt: #ffffff;
+  --app-panel: #ffffff;
+  --app-card: #ffffff;
+  --app-soft: #f1efea;
+  --app-input: #fbfaf7;
+  --app-border: #e4e2db;
+  --app-border-strong: #d5d2c9;
+  --app-text: #14161a;
+  --app-muted: #6b7686;
+  --app-faint: #9aa0aa;
+  --app-ink: #0e1014;
+  --app-ink-fg: #ffffff;
+  --app-accent: #d7ff3f;
+  --app-accent-fg: #0e1014;
+  --app-hover: rgba(14, 16, 20, 0.05);
+  --app-ring: rgba(14, 16, 20, 0.12);
+
+  --app-stage: #e9e7e1;
+  --app-stage-dot: rgba(20, 22, 26, 0.09);
+  --app-glow: rgba(215, 255, 63, 0.13);
+  --app-shadow-color: rgba(20, 22, 26, 0.35);
+  --app-highlight: #5b3df5;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --app-bg: #0b0d10;
+  --app-bg-alt: #0e1014;
+  --app-panel: #14161a;
+  --app-card: #12151a;
+  --app-soft: #1b1f27;
+  --app-input: #171a20;
+  --app-border: #262b35;
+  --app-border-strong: #38404d;
+  --app-text: #f7f5ef;
+  --app-muted: #a0a8b5;
+  --app-faint: #6e7787;
+  --app-ink: #d7ff3f;
+  --app-ink-fg: #0e1014;
+  --app-accent: #d7ff3f;
+  --app-accent-fg: #0e1014;
+  --app-hover: rgba(255, 255, 255, 0.07);
+  --app-ring: rgba(247, 245, 239, 0.22);
+
+  --app-stage: #101318;
+  --app-stage-dot: rgba(247, 245, 239, 0.07);
+  --app-glow: rgba(215, 255, 63, 0.1);
+  --app-shadow-color: rgba(0, 0, 0, 0.6);
+  --app-highlight: #d7ff3f;
 }
 
 html,
@@ -22,9 +98,10 @@ body {
 }
 
 body {
-  background: var(--color-paper);
-  color: #14161a;
+  background: var(--app-bg);
+  color: var(--app-text);
   font-family: var(--font-sans);
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 ::selection {

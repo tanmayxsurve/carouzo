@@ -55,6 +55,33 @@ export const TEMPLATES: TemplateDef[] = [
     defaultFontPairId: "modern",
     coverHasImage: false,
   },
+  {
+    id: "aurora",
+    name: "Aurora",
+    description: "Glowing gradients and oversized type for bold, modern brands.",
+    blurb: "Glowing gradients, modern tech",
+    defaultPaletteId: "aurora",
+    defaultFontPairId: "tech",
+    coverHasImage: false,
+  },
+  {
+    id: "brutalist",
+    name: "Brutalist",
+    description: "Thick borders, hard shadows and sticker energy. Impossible to ignore.",
+    blurb: "Loud borders, sticker energy",
+    defaultPaletteId: "pop",
+    defaultFontPairId: "modern",
+    coverHasImage: false,
+  },
+  {
+    id: "overlay",
+    name: "Photo Overlay",
+    description: "Full-bleed photography with crisp white type on top.",
+    blurb: "Full-bleed photos, bold captions",
+    defaultPaletteId: "midnight",
+    defaultFontPairId: "statement",
+    coverHasImage: true,
+  },
 ];
 
 export function getTemplate(id: TemplateId): TemplateDef {
@@ -65,14 +92,13 @@ const SAMPLE_COVER_IMG = "/sample-cover.svg";
 const SAMPLE_PHOTO_IMG = "/sample-photo.svg";
 
 export function buildSampleSlides(templateId: TemplateId): Slide[] {
-  const coverImage =
-    templateId === "editorial"
-      ? {
-          src: SAMPLE_COVER_IMG,
-          alt: "Warm abstract landscape artwork",
-          credit: "Sample artwork",
-        }
-      : null;
+  const coverImage = getTemplate(templateId).coverHasImage
+    ? {
+        src: SAMPLE_COVER_IMG,
+        alt: "Warm abstract landscape artwork",
+        credit: "Sample artwork",
+      }
+    : null;
 
   return [
     {
