@@ -43,6 +43,49 @@ export async function getDeck(
   }
 }
 
+/** Public share: a deck the owner opted into making public. */
+export async function getPublicDeck(
+  db: D1Database,
+  id: string
+): Promise<Deck | null> {
+  const row = await db
+    .prepare("SELECT data FROM decks WHERE id = ? AND is_public = 1")
+    .bind(id)
+    .first<DeckRow>();
+  if (!row) return null;
+  try {
+    return JSON.parse(row.data) as Deck;
+  } catch {
+    return null;
+  }
+}
+
+/** True when an asset id is referenced by at least one public deck. */
+export async function deckReferencesAsset(
+  db: D1Database,
+  assetId: string
+): Promise<boolean> {
+  const row = await db
+    .prepare(
+      "SELECT 1 FROM decks WHERE is_public = 1 AND data LIKE ? LIMIT 1"
+    )
+    .bind(`%${assetId}%`)
+    .first();
+  return Boolean(row);
+}
+
+/** Public deck ids for the sitemap (newest first). */
+export async function listPublicDecks(
+  db: D1Database
+): Promise<{ id: string; updated_at: number }[]> {
+  const result = await db
+    .prepare(
+      "SELECT id, updated_at FROM decks WHERE is_public = 1 ORDER BY updated_at DESC LIMIT 500"
+    )
+    .all<{ id: string; updated_at: number }>();
+  return result.results ?? [];
+}
+
 /** Upserts a deck owned by userId. Returns false if the id belongs to someone else. */
 export async function upsertDeck(
   db: D1Database,
@@ -51,11 +94,12 @@ export async function upsertDeck(
 ): Promise<boolean> {
   const result = await db
     .prepare(
-      `INSERT INTO decks (id, user_id, title, data, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?)
+      `INSERT INTO decks (id, user_id, title, data, is_public, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          title = excluded.title,
          data = excluded.data,
+         is_public = excluded.is_public,
          updated_at = excluded.updated_at
        WHERE decks.user_id = excluded.user_id`
     )
@@ -64,6 +108,7 @@ export async function upsertDeck(
       userId,
       deck.title.slice(0, 200),
       JSON.stringify(deck),
+      deck.is_public ? 1 : 0,
       deck.createdAt,
       deck.updatedAt
     )

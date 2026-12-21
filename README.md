@@ -15,6 +15,7 @@ Built with Next.js 15 (App Router), TypeScript, Tailwind CSS v4, Zustand, Google
 - **Images** — uploads (resized/compressed in the browser) and stock photo search via Unsplash, with credit links.
 - **Export** — full-resolution PNGs zipped (for Instagram) or a single PDF document (for LinkedIn), rendered entirely in the browser.
 - **Preview mode**, **undo/redo** (with typing coalescing) and **autosave** — to your account (Clerk + D1) when auth is configured, or to `localStorage` otherwise.
+- **Share links** — opt-in public `/c/<id>` page for any carousel (private by default, indexed for search, with per-page OG image), driving a "make your own" loop.
 - **Landing page**, generate screen and a responsive editor (side panel becomes a drawer on narrow windows).
 
 The app runs in two modes:

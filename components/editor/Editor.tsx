@@ -20,6 +20,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { AuthUserButton } from "@/components/AuthControls";
 import { useAppConfig } from "@/components/AppConfig";
 import { useDeckStore } from "@/lib/store";
+import { SharePanel } from "./SharePanel";
 import {
   ASPECTS,
   PLATFORMS,
@@ -283,6 +284,11 @@ export function Editor({ deckId }: { deckId: string }) {
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <ThemeToggle className="border-transparent bg-transparent" />
+          <SharePanel
+            deckId={deck.id}
+            isPublic={Boolean(deck.is_public)}
+            onToggle={(v) => patchDeck({ is_public: v }, "share")}
+          />
           <AuthUserButton />
           <button
             type="button"

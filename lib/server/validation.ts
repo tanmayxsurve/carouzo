@@ -45,6 +45,7 @@ export const slideSchema = z.object({
 export const deckSchema = z.object({
   id: idSchema,
   title: z.string().max(200),
+  is_public: z.boolean().optional(),
   platform: z.enum(["instagram", "linkedin"]),
   aspect: z.enum(["4:5", "1:1"]),
   templateId: z.enum(TEMPLATE_IDS),

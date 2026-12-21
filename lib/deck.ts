@@ -60,6 +60,8 @@ export type Deck = {
   slides: Slide[];
   createdAt: number;
   updatedAt: number;
+  /** Opt-in public share link (/c/<id>). Defaults to private. */
+  is_public?: boolean;
 };
 
 export const DIMENSIONS: Record<Aspect, { w: number; h: number }> = {
