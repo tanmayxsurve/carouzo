@@ -1,0 +1,124 @@
+# Deploying Carouzo to Cloudflare Workers
+
+How to take the app from the repo to a live worker. Everything is already wired
+in `wrangler.jsonc` (worker name `carouzo`, D1 `carouzo-db`, R2 `carouzo-uploads`).
+
+## Before you start
+
+- [ ] You're logged in: `npx wrangler login`
+- [ ] The remote D1 schema is applied: `npm run db:migrate:remote`
+- [ ] You have **production** Clerk keys (dev keys only work on localhost):
+  - Clerk dashboard → **Production instance** (this requires a custom domain,
+    see below)
+  - Grab `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (pk_live_…) and `CLERK_SECRET_KEY` (sk_live_…)
+  - Set the instance's sign-in / sign-up URLs and post-auth redirect to `/editor`
+
+### Custom domain (required for production Clerk + a real site)
+
+1. Add your domain (e.g. `carouzo.com`) in Cloudflare and to the worker
+   (`npx wrangler routes add` or the dashboard → Workers → **carouzo** → settings → Domains & Routes).
+2. Add the domain to the Clerk production instance and verify it with the DNS
+   record Clerk provides.
+3. In the Clerk dashboard set your instance's
+   `NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in`, `NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up`,
+   and fallback redirects to `/editor`.
+
+No custom domain handy? Deploy to `carouzo.workers.dev` first to smoke-test the
+worker itself (Clerk prod on workers.dev may not verify; fine for testing with
+`CAROUZO_DEV_USER`-style local checks or a temporary Clerk dev instance).
+
+## First deploy
+
+```bash
+# 1. Secrets (each prompts for a value; /paste/baked-in)
+npx wrangler secret put GEMINI_API_KEY
+npx wrangler secret put UNSPLASH_ACCESS_KEY
+npx wrangler secret put CLERK_SECRET_KEY
+
+# 2. Public vars — set the same list as worker vars/secrets:
+npx wrangler secret put NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+npx wrangler secret put NEXT_PUBLIC_CLERK_SIGN_IN_URL   # /sign-in
+npx wrangler secret put NEXT_PUBLIC_CLERK_SIGN_UP_URL   # /sign-up
+npx wrangler secret put NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL  # /editor
+npx wrangler secret put NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL  # /editor
+npx wrangler secret put NEXT_PUBLIC_SITE_URL            # https://yourdomain.com
+
+# 3. (Optional) tune free-plan limits
+npx wrangler secret put FREE_MONTHLY_GENERATIONS        # e.g. 30
+
+# 4. Build + deploy
+npm run cf:deploy
+```
+
+> `vars` vs `secrets`: either works on Workers (both land in
+> `process.env`). Secrets hide values; `vars` are visible in the dashboard.
+> Public values can go in either — keep real API keys as secrets.
+
+## Verify after deploy
+
+- [ ] `https://your-domain/` loads, header shows the **Carouzo** logo + sign-in links
+- [ ] `/editor` redirects signed-out visitors to `/sign-in`
+- [ ] Sign up → lands in `/editor`, can generate a carousel
+- [ ] Save a deck → edit → reload → still there (D1)
+- [ ] Upload a logo → reload → still there (R2)
+- [ ] Export PNG zip + PDF matches the preview with self-hosted fonts
+- [ ] `/robots.txt`, `/sitemap.xml`, `/llms.txt`, `/privacy`, `/terms`, 404 page work
+- [ ] Response headers include `X-Content-Type-Options: nosniff` etc.
+- [ ] Google search console + Bing webmaster verify the domain; submit sitemap
+
+## Local preview of the built worker (no Cloudflare account needed)
+
+```bash
+npm run cf:preview     # opennextjs-cloudflare build && preview (wrangler dev)
+```
+
+Uses the local D1/R2 emulation. To test cloud mode locally in the preview, put
+your dev keys in `.dev.vars` (gitignored) and restart.
+
+## Rollback / updates
+
+- Every deploy is immutable; roll back to a previous one in the dashboard
+  (Workers → carouzo → Deployments).
+- DB schema changes: add a new file under `migrations/`, then
+  `npm run db:migrate:remote` before re-deploying the worker.
+- Old R2 objects become orphaned automatically: any asset not referenced by a
+  deck or the brand kit for 24 h is deleted on the next save (see
+  `cleanupOrphanedAssets` in `lib/server/data.ts`).
+
+## Free-plan guardrails (Cloudflare)
+
+- Workers: 100k requests/day
+- D1: 5M rows read/day, 100k rows written/day
+- R2: 10 GB storage, 1M Class A ops/day
+
+Rate limits in-app: 12 AI generations / 5 min per IP, 60 stock searches / 5 min
+per IP, plus the monthly per-user quota (`FREE_MONTHLY_GENERATIONS`, default 30).
+
+## Known setup notes
+
+- **Build-time env gotcha (important):** OpenNext embeds the build machine's
+  `.env*` values into the worker, so a deploy run from this repo would bundle
+  the *dev* Clerk keys from `.env.local` — and dev keys only work on localhost.
+  Before the first (and every) production deploy, build with production env:
+  ```bash
+  # from the repo root — stash dev keys temporarily
+  mv .env.local .env.local.dev
+  # export production values for the build, e.g.:
+  export NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_live_...
+  export CLERK_SECRET_KEY=sk_live_...
+  export NEXT_PUBLIC_SITE_URL=https://carouzo.com
+  npm run cf:deploy
+  unset NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY CLERK_SECRET_KEY NEXT_PUBLIC_SITE_URL
+  mv .env.local.dev .env.local
+  ```
+  Worker secrets (`npx wrangler secret put ...`) still provide runtime values;
+  this step ensures the *bundle* carries production public keys/URLs.
+  Sanity-check after deploy: sign out visitors must land on `/sign-in` and the
+  page source should contain your production publishable key, not a `pk_test_` value.
+- A local `npm run cf:preview` with dev keys in `.env.local` behaves like cloud
+  mode (sign-in required) — expected, not a deploy bug.
+- Worker must not run `npm run dev` and `npm run cf:deploy` against the same
+  `.next` simultaneously — always `rm -rf .next` won't be needed since the
+  fonts are self-hosted now, but if a deploy/start ever errors oddly, clear
+  `.next` and retry.
+- Never commit `.env.local` or `.dev.vars*` (both gitignored).
