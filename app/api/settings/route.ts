@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getDefaultBrand, saveDefaultBrand } from "@/lib/server/data";
+import { cleanupOrphanedAssets, getDefaultBrand, saveDefaultBrand } from "@/lib/server/data";
+import { getBindings } from "@/lib/server/cloudflare";
 import { apiError, readJsonBody, requireUserAndDb } from "@/lib/server/http";
 import { saveSettingsRequestSchema } from "@/lib/server/validation";
 
@@ -27,5 +28,9 @@ export async function PUT(req: Request) {
     );
   }
   await saveDefaultBrand(auth.db, auth.userId, parsed.data.defaultBrand);
+  const { UPLOADS } = await getBindings();
+  if (UPLOADS) {
+    await cleanupOrphanedAssets(auth.db, UPLOADS, auth.userId);
+  }
   return NextResponse.json({ defaultBrand: parsed.data.defaultBrand });
 }

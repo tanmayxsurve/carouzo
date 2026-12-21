@@ -1,4 +1,4 @@
-import type { D1Database } from "@cloudflare/workers-types";
+import type { D1Database, R2Bucket } from "@cloudflare/workers-types";
 import { DEFAULT_BRAND, type Brand, type Deck } from "../deck";
 
 type DeckRow = { data: string };
@@ -147,4 +147,61 @@ export async function incrementMonthlyGenerations(
     )
     .bind(userId, monthKey())
     .run();
+}
+
+const ASSET_ID_RE = /\/api\/assets\/([a-z0-9]{8,64})/gi;
+
+/** Every asset referenced by the user's decks and default brand kit. */
+export function referencedAssetIds(
+  decks: Deck[],
+  defaultBrand: Brand
+): Set<string> {
+  const ids = new Set<string>();
+  const scan = (text: string) => {
+    for (const m of text.matchAll(ASSET_ID_RE)) ids.add(m[1].toLowerCase());
+  };
+  for (const deck of decks) {
+    scan(JSON.stringify(deck));
+  }
+  if (defaultBrand.logo) scan(defaultBrand.logo);
+  return ids;
+}
+
+/**
+ * Removes R2 objects + rows for uploaded images the user no longer references.
+ * Only considers assets older than `olderThanMs` so an asset about to be
+ * referenced by a concurrent save (autosave debounce) has a grace period.
+ * Best effort — never throws.
+ */
+export async function cleanupOrphanedAssets(
+  db: D1Database,
+  bucket: R2Bucket,
+  userId: string,
+  olderThanMs = 24 * 60 * 60 * 1000
+): Promise<void> {
+  try {
+    const decks = await listDecks(db, userId);
+    const defaultBrand = await getDefaultBrand(db, userId);
+    const referenced = referencedAssetIds(decks, defaultBrand);
+    const cutoff = Date.now() - olderThanMs;
+
+    const rows = await db
+      .prepare(
+        "SELECT id, r2_key FROM assets WHERE user_id = ? AND created_at < ? LIMIT 50"
+      )
+      .bind(userId, cutoff)
+      .all<{ id: string; r2_key: string }>();
+
+    for (const row of rows.results ?? []) {
+      if (referenced.has(row.id.toLowerCase())) continue;
+      try {
+        await bucket.delete(row.r2_key);
+      } catch {
+        // Ignore R2 failures so a cleanup issue never breaks saving a deck.
+      }
+      await db.prepare("DELETE FROM assets WHERE id = ?").bind(row.id).run();
+    }
+  } catch (err) {
+    console.error("Asset cleanup failed:", err);
+  }
 }

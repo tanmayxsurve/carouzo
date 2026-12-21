@@ -1,10 +1,21 @@
 import { NextResponse } from "next/server";
 import { searchUnsplash, stockConfigured } from "@/lib/images";
 import { getCurrentUserId } from "@/lib/server/auth";
+import { clientIp, rateLimited } from "@/lib/server/rate-limit";
 
 export const runtime = "nodejs";
 
 export async function GET(req: Request) {
+  // Burst protection so one account can't hammer the Unsplash API quota.
+  if (rateLimited(clientIp(req), { max: 60 })) {
+    return NextResponse.json(
+      {
+        error: "rate_limited",
+        message: "You're searching a bit fast — try again in a few minutes.",
+      },
+      { status: 429 }
+    );
+  }
   const userId = await getCurrentUserId();
   if (!userId) {
     return NextResponse.json(

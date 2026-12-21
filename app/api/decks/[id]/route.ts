@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { deleteDeck, getDeck, upsertDeck } from "@/lib/server/data";
+import { cleanupOrphanedAssets, deleteDeck, getDeck, upsertDeck } from "@/lib/server/data";
+import { getBindings } from "@/lib/server/cloudflare";
 import { apiError, readJsonBody, requireUserAndDb } from "@/lib/server/http";
 import { saveDeckRequestSchema } from "@/lib/server/validation";
 
@@ -49,6 +50,10 @@ export async function PUT(req: Request, { params }: RouteContext) {
   if (!saved) {
     return apiError(403, "forbidden", "You can't update that carousel.");
   }
+  const { UPLOADS } = await getBindings();
+  if (UPLOADS) {
+    await cleanupOrphanedAssets(auth.db, UPLOADS, auth.userId);
+  }
   return NextResponse.json({ deck: parsed.data.deck });
 }
 
@@ -60,5 +65,9 @@ export async function DELETE(_req: Request, { params }: RouteContext) {
     return apiError(400, "bad_request", "Invalid carousel id.");
   }
   await deleteDeck(auth.db, auth.userId, id);
+  const { UPLOADS } = await getBindings();
+  if (UPLOADS) {
+    await cleanupOrphanedAssets(auth.db, UPLOADS, auth.userId);
+  }
   return NextResponse.json({ ok: true });
 }

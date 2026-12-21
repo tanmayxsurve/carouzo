@@ -21,9 +21,45 @@ import "./globals.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "https://carouzo.workers.dev"
+  ),
   title: "Carouzo — AI carousel maker for Instagram & LinkedIn",
   description:
     "Turn one idea into a designed, swipe-worthy carousel for Instagram and LinkedIn. AI writes the copy, templates handle the design, you hit export.",
+  applicationName: "Carouzo",
+  robots: { index: true, follow: true },
+  openGraph: {
+    type: "website",
+    siteName: "Carouzo",
+    title: "Carouzo — AI carousel maker for Instagram & LinkedIn",
+    description:
+      "Turn one idea into a designed, swipe-worthy carousel for Instagram and LinkedIn. AI writes the copy, templates handle the design, you hit export.",
+  },
+  twitter: {
+    card: "summary",
+    title: "Carouzo — AI carousel maker for Instagram & LinkedIn",
+    description:
+      "Turn one idea into a designed, swipe-worthy carousel for Instagram and LinkedIn.",
+  },
+};
+
+const SOFTWARE_SCHEMA = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Carouzo",
+  applicationCategory: "DesignApplication",
+  operatingSystem: "Web",
+  description:
+    "AI carousel maker for Instagram and LinkedIn. Turns a topic or pasted text into editable carousel slides, then exports PNGs or a PDF.",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  featureList: [
+    "AI carousel generation",
+    "7 templates",
+    "8 palettes + custom colours",
+    "Brand kit",
+    "PNG & PDF export",
+  ],
 };
 
 export default function RootLayout({
@@ -45,6 +81,10 @@ export default function RootLayout({
         />
       </head>
       <body className="antialiased">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(SOFTWARE_SCHEMA) }}
+        />
         <AppConfigProvider authEnabled={authEnabled}>
           {authEnabled && publishableKey ? (
             <ClerkProvider publishableKey={publishableKey}>

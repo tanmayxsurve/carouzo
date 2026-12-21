@@ -43,6 +43,7 @@ Open http://localhost:3000. The app works without any keys: use **"Or start from
 | `NEXT_PUBLIC_CLERK_SIGN_IN_URL`, `NEXT_PUBLIC_CLERK_SIGN_UP_URL` | No | Set by `clerk init` (`/sign-in`, `/sign-up`). |
 | `NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL`, `NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL` | No | Where to land after auth (recommended: `/editor`). |
 | `FREE_MONTHLY_GENERATIONS` | No | AI generations per user per month in cloud mode (default `30`). |
+| `NEXT_PUBLIC_SITE_URL` | No | Canonical site URL used for the sitemap, robots and OpenGraph metadata (default `https://carouzo.workers.dev`). |
 
 Without `GEMINI_API_KEY` the generate endpoint returns a friendly "not configured" message. Without `UNSPLASH_ACCESS_KEY` the stock search shows a hint and uploads still work.
 

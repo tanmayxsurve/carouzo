@@ -16,27 +16,10 @@ import {
   getMonthlyGenerations,
   incrementMonthlyGenerations,
 } from "@/lib/server/data";
+import { clientIp, rateLimited } from "@/lib/server/rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
-
-// Simple in-memory rate limit (per instance).
-const WINDOW_MS = 5 * 60 * 1000;
-const MAX_PER_WINDOW = 12;
-const hits = new Map<string, number[]>();
-
-function rateLimited(ip: string): boolean {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
-  if (recent.length >= MAX_PER_WINDOW) {
-    hits.set(ip, recent);
-    return true;
-  }
-  recent.push(now);
-  hits.set(ip, recent);
-  if (hits.size > 5000) hits.clear();
-  return false;
-}
 
 const RESPONSE_SCHEMA = {
   type: "object",
@@ -148,10 +131,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    req.headers.get("x-real-ip") ||
-    "local";
+  const ip = clientIp(req);
   if (rateLimited(ip)) {
     return NextResponse.json(
       { error: "rate_limited", message: "You're going a bit fast — try again in a few minutes." },

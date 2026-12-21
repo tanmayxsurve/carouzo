@@ -433,6 +433,12 @@ export function Landing() {
             <a href="#features" className="transition hover:text-app-text">
               Features
             </a>
+            <Link href="/privacy" className="transition hover:text-app-text">
+              Privacy
+            </Link>
+            <Link href="/terms" className="transition hover:text-app-text">
+              Terms
+            </Link>
           </div>
           <span>Carousels for Instagram &amp; LinkedIn.</span>
         </div>

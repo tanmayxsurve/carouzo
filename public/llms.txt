@@ -1,0 +1,35 @@
+# Carouzo
+
+Carouzo is an AI carousel maker for Instagram and LinkedIn. Describe a topic or paste something you wrote, and Carouzo drafts the slides, writes the copy and lays them out on a real template — then you edit anything on the canvas and export PNGs or a PDF.
+
+## Who is Carouzo for
+
+- Social media managers and creators who publish carousels on Instagram and LinkedIn
+- Marketers repurposing blog posts, newsletters or rough notes into swipeable posts
+- Anyone who wants a designed carousel without opening a design tool
+
+## Key features
+
+- AI carousel generation from a topic or pasted text (Google Gemini)
+- 7 templates: Bold, Editorial, Listicle, Minimal, Aurora, Brutalist, Photo Overlay
+- 8 palettes plus custom colours and 4 font pairs
+- Brand kit: name, handle and logo applied to every slide
+- Click-to-edit text right on the canvas, with undo/redo
+- Export full-resolution PNGs (zipped) or a single PDF
+- Light and dark mode
+
+## Start here
+
+- Product: https://carouzo.workers.dev/
+- Editor: https://carouzo.workers.dev/editor
+- How it works: describe an idea at /editor, pick a template, edit, export
+
+## Platform support
+
+- Instagram carousels (4:5 and 1:1)
+- LinkedIn carousels (4:5 and 1:1)
+
+## More
+
+- Privacy Policy: https://carouzo.workers.dev/privacy
+- Terms of Service: https://carouzo.workers.dev/terms
