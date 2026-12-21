@@ -1,46 +1,24 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
-import {
-  Inter,
-  Playfair_Display,
-  Plus_Jakarta_Sans,
-  Space_Grotesk,
-} from "next/font/google";
 import { AppConfigProvider } from "@/components/AppConfig";
 import { CloudBridge } from "@/components/CloudBridge";
+import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/space-grotesk";
+import "@fontsource/playfair-display/400.css";
+import "@fontsource/playfair-display/400-italic.css";
+import "@fontsource/playfair-display/500.css";
+import "@fontsource/playfair-display/500-italic.css";
+import "@fontsource/playfair-display/600.css";
+import "@fontsource/playfair-display/600-italic.css";
+import "@fontsource/playfair-display/700.css";
+import "@fontsource/playfair-display/700-italic.css";
+import "@fontsource/playfair-display/800.css";
+import "@fontsource/playfair-display/800-italic.css";
 import "./globals.css";
 
 // Read auth config per request so Cloudflare vars/secrets work at runtime.
 export const dynamic = "force-dynamic";
-
-const jakarta = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
-  subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
-  display: "swap",
-});
-
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
-
-const playfair = Playfair_Display({
-  variable: "--font-playfair",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  style: ["normal", "italic"],
-  display: "swap",
-});
-
-const grotesk = Space_Grotesk({
-  variable: "--font-grotesk",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "Carouzo — AI carousel maker for Instagram & LinkedIn",
@@ -66,9 +44,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body
-        className={`${jakarta.variable} ${inter.variable} ${playfair.variable} ${grotesk.variable} antialiased`}
-      >
+      <body className="antialiased">
         <AppConfigProvider authEnabled={authEnabled}>
           {authEnabled && publishableKey ? (
             <ClerkProvider publishableKey={publishableKey}>

@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+/* Self-hosted fonts (fontsource) — keep them local so build/dev never depends
+   on Google Fonts responses (see vercel/next.js#99114 for the random
+   extensionless-URL failure with next/font/google). */
+:root {
+  --font-inter: "Inter Variable", "Helvetica Neue", Arial, sans-serif;
+  --font-jakarta: "Plus Jakarta Sans Variable", "Helvetica Neue", Arial, sans-serif;
+  --font-playfair: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-grotesk: "Space Grotesk Variable", "Helvetica Neue", Arial, sans-serif;
+}
+
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
