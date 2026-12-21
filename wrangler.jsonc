@@ -17,15 +17,15 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "carousel-db",
-      "database_id": "a3bd79bb-bb3b-49f8-8738-fe91f5cd262a",
+      "database_name": "carouzo-db",
+      "database_id": "71900bbe-82b6-431e-9a20-285bdb3a2469",
       "migrations_dir": "migrations"
     }
   ],
   "r2_buckets": [
     {
       "binding": "UPLOADS",
-      "bucket_name": "carousel-uploads"
+      "bucket_name": "carouzo-uploads"
     }
   ],
   "observability": {

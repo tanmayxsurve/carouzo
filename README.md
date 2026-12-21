@@ -51,11 +51,11 @@ Without `GEMINI_API_KEY` the generate endpoint returns a friendly "not configure
 Everything fits on Cloudflare's free plan:
 
 - **Workers** serves the Next.js app via `@opennextjs/cloudflare`.
-- **D1** (`carousel-db`) stores `decks`, `user_settings`, `assets` metadata and monthly `usage_counters` (raw SQL via the `DB` binding).
-- **R2** (`carousel-uploads`) stores uploaded images (`UPLOADS` binding); they're served back through `/api/assets/:id` scoped to the owner.
+- **D1** (`carouzo-db`) stores `decks`, `user_settings`, `assets` metadata and monthly `usage_counters` (raw SQL via the `DB` binding).
+- **R2** (`carouzo-uploads`) stores uploaded images (`UPLOADS` binding); they're served back through `/api/assets/:id` scoped to the owner.
 - **Clerk** handles sign-in/up and sessions.
 
-The D1 database `a3bd79bb-bb3b-49f8-8738-fe91f5cd262a` and R2 bucket `carousel-uploads` are already provisioned and bound in `wrangler.jsonc`. One-time setup on a fresh machine:
+The D1 database `carouzo-db` (`71900bbe-82b6-431e-9a20-285bdb3a2469`) and R2 bucket `carouzo-uploads` are already provisioned and bound in `wrangler.jsonc`. One-time setup on a fresh machine:
 
 ```bash
 npx wrangler login
