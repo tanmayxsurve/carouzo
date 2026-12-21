@@ -1,0 +1,42 @@
+import { NextResponse } from "next/server";
+import { searchUnsplash, stockConfigured } from "@/lib/images";
+
+export const runtime = "nodejs";
+
+export async function GET(req: Request) {
+  const url = new URL(req.url);
+  const q = (url.searchParams.get("q") ?? "").trim();
+  const orientationParam = url.searchParams.get("orientation");
+  const orientation =
+    orientationParam === "landscape" ||
+    orientationParam === "squarish" ||
+    orientationParam === "portrait"
+      ? orientationParam
+      : "portrait";
+
+  if (!stockConfigured()) {
+    return NextResponse.json({
+      configured: false,
+      results: [],
+      message: "Stock search needs an UNSPLASH_ACCESS_KEY. You can still upload your own images.",
+    });
+  }
+  if (!q) {
+    return NextResponse.json({ configured: true, results: [] });
+  }
+  const results = await searchUnsplash(q, { perPage: 12, orientation });
+  return NextResponse.json({
+    configured: true,
+    results: results.map((r) => ({
+      id: r.id,
+      src: r.src,
+      thumb: r.thumb,
+      alt: r.alt,
+      credit: r.credit,
+      creditUrl: r.creditUrl,
+      width: r.width,
+      height: r.height,
+      author: r.author,
+    })),
+  });
+}

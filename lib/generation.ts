@@ -1,0 +1,148 @@
+import { z } from "zod";
+import {
+  getPalette,
+  uid,
+  type Brand,
+  type Deck,
+  type Platform,
+  type Slide,
+  type SlideLayout,
+  type TemplateId,
+} from "./deck";
+import { getTemplate } from "./templates";
+
+export const TONES = [
+  { id: "", label: "Auto" },
+  { id: "educational", label: "Educational" },
+  { id: "bold", label: "Bold & punchy" },
+  { id: "storytelling", label: "Storytelling" },
+  { id: "friendly", label: "Friendly" },
+] as const;
+
+export const generateRequestSchema = z
+  .object({
+    mode: z.enum(["topic", "text"]),
+    topic: z.string().trim().max(300).optional(),
+    text: z.string().trim().max(6000).optional(),
+    platform: z.enum(["instagram", "linkedin"]),
+    slideCount: z.number().int().min(4).max(10),
+    tone: z.string().max(32).optional(),
+    templateId: z.enum(["bold", "editorial", "listicle", "minimal"]),
+  })
+  .superRefine((v, ctx) => {
+    if (v.mode === "topic" && (!v.topic || v.topic.length < 3)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Describe your topic in a few words.",
+        path: ["topic"],
+      });
+    }
+    if (v.mode === "text" && (!v.text || v.text.length < 20)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Paste at least a couple of sentences.",
+        path: ["text"],
+      });
+    }
+  });
+
+export type GenerateRequest = z.infer<typeof generateRequestSchema>;
+
+export const generatedSlideSchema = z.object({
+  layout: z.enum(["cover", "text", "image", "quote", "list", "cta"]),
+  kicker: z.string().optional(),
+  headline: z.string(),
+  body: z.string().optional(),
+  bullets: z.array(z.string()).optional(),
+  quoteAuthor: z.string().optional(),
+  imageQuery: z.string().optional(),
+});
+
+export const generatedCarouselSchema = z.object({
+  title: z.string(),
+  slides: z.array(generatedSlideSchema).min(1),
+});
+
+export type GeneratedSlide = z.infer<typeof generatedSlideSchema>;
+export type GeneratedCarousel = z.infer<typeof generatedCarouselSchema>;
+
+export type GenerateResponse = {
+  title: string;
+  templateId: TemplateId;
+  slides: Slide[];
+  imagesSkipped?: boolean;
+};
+
+/** Cleans up AI output and turns it into editor-ready slides. */
+export function normalizeGenerated(
+  raw: GeneratedCarousel,
+  opts: { slideCount: number; templateId: TemplateId; images: Record<number, Slide["image"]> }
+): { title: string; slides: Slide[] } {
+  const slides = raw.slides.slice(0, opts.slideCount).map((s, i, arr) => {
+    const isFirst = i === 0;
+    const isLast = i === arr.length - 1;
+    let layout: SlideLayout = s.layout;
+    if (isFirst) layout = "cover";
+    else if (isLast) layout = "cta";
+    else if (layout === "cover" || layout === "cta") layout = "text";
+
+    const clean = (t?: string) =>
+      t ? t.replace(/\s+/g, " ").trim() : undefined;
+
+    let bullets = s.bullets?.map((b) => clean(b) ?? "").filter(Boolean);
+    if (layout === "list" && (!bullets || bullets.length < 2)) {
+      bullets = (s.body ?? "")
+        .split(/\n|(?:^|\s)[-•*]\s+/)
+        .map((b) => clean(b) ?? "")
+        .filter((b) => b.length > 3)
+        .slice(0, 5);
+      if (bullets.length < 2) {
+        bullets = ["Add your first point", "Add your second point", "Add your third point"];
+      }
+    }
+    if (bullets) bullets = bullets.map((b) => b.replace(/^\s*(\d+[.)]|[-•])\s*/, ""));
+
+    return {
+      id: uid(),
+      layout,
+      kicker: clean(s.kicker),
+      headline: clean(s.headline) ?? "Untitled slide",
+      body: clean(s.body),
+      bullets: layout === "list" ? bullets : undefined,
+      quoteAuthor: layout === "quote" ? clean(s.quoteAuthor) ?? "Your Name" : undefined,
+      image: layout === "image" ? opts.images[i] ?? null : null,
+    } satisfies Slide;
+  });
+
+  return {
+    title: raw.title.trim().slice(0, 90) || "Untitled carousel",
+    slides,
+  };
+}
+
+export function deckFromGenerated(
+  title: string,
+  slides: Slide[],
+  opts: {
+    platform: Platform;
+    templateId: TemplateId;
+    brand: Brand;
+  }
+): Deck {
+  const tpl = getTemplate(opts.templateId);
+  const now = Date.now();
+  return {
+    id: uid(),
+    title,
+    platform: opts.platform,
+    aspect: "4:5",
+    templateId: tpl.id,
+    paletteId: tpl.defaultPaletteId,
+    palette: getPalette(tpl.defaultPaletteId),
+    fontPairId: tpl.defaultFontPairId,
+    brand: { ...opts.brand },
+    slides,
+    createdAt: now,
+    updatedAt: now,
+  };
+}

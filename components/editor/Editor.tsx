@@ -1,0 +1,532 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  ChevronDown,
+  Download,
+  Eye,
+  FileImage,
+  FileText,
+  Loader2,
+  Plus,
+  Redo2,
+  SlidersHorizontal,
+  Undo2,
+  X,
+} from "lucide-react";
+import { LogoMark } from "@/components/Logo";
+import { useDeckStore } from "@/lib/store";
+import {
+  ASPECTS,
+  PLATFORMS,
+  addSlide,
+  duplicateSlide,
+  getPalette,
+  moveSlide,
+  patchSlide,
+  removeSlide,
+  type Aspect,
+  type Brand,
+  type Deck,
+  type Platform,
+  type Slide,
+  type TemplateId,
+} from "@/lib/deck";
+import { getTemplate } from "@/lib/templates";
+import {
+  exportDeckAsPdf,
+  exportDeckAsPngZip,
+  type ExportProgress,
+} from "@/lib/export";
+import type { EditableField } from "@/components/slides/shared";
+import { SlideList } from "./SlideList";
+import { CanvasStage } from "./CanvasStage";
+import { Inspector } from "./Inspector";
+import { PreviewModal } from "./PreviewModal";
+
+export function Editor({ deckId }: { deckId: string }) {
+  const hydrated = useDeckStore((s) => s.hydrated);
+  const deck = useDeckStore((s) => s.decks[deckId]);
+  const pastLen = useDeckStore((s) => s.past.length);
+  const futureLen = useDeckStore((s) => s.future.length);
+  const mutate = useDeckStore((s) => s.mutate);
+  const mutateWithResult = useDeckStore((s) => s.mutateWithResult);
+  const openDeck = useDeckStore((s) => s.openDeck);
+  const undo = useDeckStore((s) => s.undo);
+  const redo = useDeckStore((s) => s.redo);
+  const setDefaultBrand = useDeckStore((s) => s.setDefaultBrand);
+
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [preview, setPreview] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [exportMenu, setExportMenu] = useState(false);
+  const [exportState, setExportState] = useState<{
+    kind: "png" | "pdf";
+    progress: ExportProgress;
+  } | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    openDeck(deckId);
+  }, [deckId, openDeck]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 4000);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const selectedIndex = useMemo(() => {
+    if (!deck) return 0;
+    const i = deck.slides.findIndex((s) => s.id === selectedId);
+    return i >= 0 ? i : 0;
+  }, [deck, selectedId]);
+
+  const patchSelected = useCallback(
+    (patch: Partial<Slide>, historyKey?: string) => {
+      const id = deck?.slides[selectedIndex]?.id;
+      if (!id) return;
+      mutate(deckId, (d) => patchSlide(d, id, patch), historyKey);
+    },
+    [deck, deckId, mutate, selectedIndex]
+  );
+
+  const commitField = useCallback(
+    (field: EditableField, value: string) => {
+      const id = deck?.slides[selectedIndex]?.id;
+      if (!id) return;
+      mutate(
+        deckId,
+        (d) => patchSlide(d, id, { [field]: value }),
+        `text:${id}:${field}`
+      );
+    },
+    [deck, deckId, mutate, selectedIndex]
+  );
+
+  if (!hydrated) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-paper text-[13px] text-neutral-500">
+        <Loader2 size={18} className="mr-2 animate-spin" />
+        Loading your carousels…
+      </div>
+    );
+  }
+
+  if (!deck) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-paper px-6 text-center">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0E1014] text-[#D7FF3F]">
+          <LogoMark size={30} />
+        </div>
+        <h1 className="font-display text-xl font-bold text-neutral-900">
+          Carousel not found
+        </h1>
+        <p className="max-w-sm text-[13px] leading-relaxed text-neutral-500">
+          Saved carousels live in this browser&apos;s local storage. Create a
+          new one to get started.
+        </p>
+        <Link
+          href="/editor"
+          className="mt-2 rounded-xl bg-[#0E1014] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#22262f]"
+        >
+          Create a carousel
+        </Link>
+      </div>
+    );
+  }
+
+  const slide = deck.slides[selectedIndex];
+  const total = deck.slides.length;
+  if (!slide) return null;
+
+  const platformInfo = PLATFORMS.find((p) => p.id === deck.platform) ?? PLATFORMS[0];
+
+  // ---- deck-level mutations ------------------------------------------------
+  const patchDeck = (patch: Partial<Deck>, historyKey?: string) =>
+    mutate(deckId, (d) => ({ ...d, ...patch }), historyKey);
+
+  const switchTemplate = (id: TemplateId) => {
+    const tpl = getTemplate(id);
+    mutate(deckId, (d) => ({
+      ...d,
+      templateId: tpl.id,
+      paletteId: tpl.defaultPaletteId,
+      palette: getPalette(tpl.defaultPaletteId),
+      fontPairId: tpl.defaultFontPairId,
+    }));
+  };
+
+  const setBrand = (brand: Brand) => {
+    setDefaultBrand(brand);
+    mutate(deckId, (d) => ({ ...d, brand: { ...brand } }), "brand");
+  };
+
+  // ---- slide list actions ----------------------------------------------------
+  const handleAdd = (layout: Slide["layout"]) => {
+    const newId = mutateWithResult(deckId, (d) => addSlide(d, layout, slide.id));
+    if (newId) setSelectedId(newId);
+  };
+
+  const handleDuplicate = (id: string) => {
+    const newId = mutateWithResult(deckId, (d) => duplicateSlide(d, id));
+    if (newId) setSelectedId(newId);
+  };
+
+  const handleRemove = (id: string) => {
+    if (deck.slides.length <= 1) return;
+    const idx = deck.slides.findIndex((s) => s.id === id);
+    const remaining = deck.slides.filter((s) => s.id !== id);
+    mutate(deckId, (d) => removeSlide(d, id).deck);
+    const next = remaining[Math.min(idx, remaining.length - 1)];
+    if (next) setSelectedId(next.id);
+  };
+
+  const handleMove = (id: string, dir: -1 | 1) => {
+    mutate(deckId, (d) => moveSlide(d, id, dir));
+  };
+
+  // ---- export ---------------------------------------------------------------
+  const runExport = async (kind: "png" | "pdf") => {
+    if (exportState) return;
+    setExportMenu(false);
+    const onProgress = (progress: ExportProgress) =>
+      setExportState({ kind, progress });
+    onProgress({ current: 0, total, label: "Preparing export…" });
+    try {
+      if (kind === "png") await exportDeckAsPngZip(deck, onProgress);
+      else await exportDeckAsPdf(deck, onProgress);
+      setToast(kind === "png" ? "PNG zip downloaded" : "PDF downloaded");
+    } catch (err) {
+      console.error(err);
+      setToast("Export failed. Please try again.");
+    } finally {
+      setExportState(null);
+    }
+  };
+
+  return (
+    <div className="flex h-screen min-h-0 flex-col overflow-hidden bg-[#F7F5EF]">
+      {/* Top bar */}
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-[#E4E2DB] bg-white px-3">
+        <Link
+          href="/"
+          title="Back to home"
+          className="flex shrink-0 items-center gap-2 rounded-lg px-1.5 py-1.5 transition hover:bg-neutral-100"
+        >
+          <LogoMark size={26} />
+        </Link>
+
+        <input
+          value={deck.title}
+          maxLength={80}
+          onChange={(e) =>
+            patchDeck({ title: e.target.value }, "deck-title")
+          }
+          aria-label="Carousel title"
+          className="hidden w-40 shrink-0 rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-[13.5px] font-semibold text-neutral-900 outline-none transition hover:bg-neutral-100 focus:border-[#DAD7CF] focus:bg-white md:block xl:w-72"
+        />
+
+        <div className="mx-1 hidden h-5 w-px bg-[#E4E2DB] md:block" />
+
+        <div className="hidden md:block">
+          <Segmented
+            options={PLATFORMS.map((p) => ({ id: p.id, label: p.label }))}
+            value={deck.platform}
+            onChange={(id) => patchDeck({ platform: id as Platform })}
+          />
+        </div>
+        <div className="hidden lg:block">
+          <Segmented
+            options={ASPECTS.map((a) => ({ id: a.id, label: a.label }))}
+            value={deck.aspect}
+            onChange={(id) => patchDeck({ aspect: id as Aspect })}
+            title="Aspect ratio"
+          />
+        </div>
+
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            title="Undo (Ctrl+Z)"
+            aria-label="Undo"
+            onClick={undo}
+            disabled={pastLen === 0}
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900 disabled:opacity-30"
+          >
+            <Undo2 size={16} />
+          </button>
+          <button
+            type="button"
+            title="Redo (Ctrl+Shift+Z)"
+            aria-label="Redo"
+            onClick={redo}
+            disabled={futureLen === 0}
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900 disabled:opacity-30"
+          >
+            <Redo2 size={16} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Edit slide"
+            className="flex items-center gap-1.5 rounded-lg border border-[#E4E2DB] bg-white px-3 py-2 text-[12.5px] font-semibold text-neutral-800 transition hover:bg-neutral-50 lg:hidden"
+          >
+            <SlidersHorizontal size={14} />
+            <span className="hidden sm:inline">Edit</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setPreview(true)}
+            aria-label="Preview"
+            className="flex items-center gap-1.5 rounded-lg border border-[#E4E2DB] bg-white px-3 py-2 text-[12.5px] font-semibold text-neutral-800 transition hover:bg-neutral-50"
+          >
+            <Eye size={14} />
+            <span className="hidden sm:inline">Preview</span>
+          </button>
+
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setExportMenu((v) => !v)}
+              disabled={!!exportState}
+              className="flex items-center gap-1.5 rounded-lg bg-[#0E1014] px-3.5 py-2 text-[12.5px] font-semibold text-white transition hover:bg-[#22262f] disabled:opacity-70"
+            >
+              {exportState ? (
+                <Loader2 size={14} className="animate-spin" />
+              ) : (
+                <Download size={14} />
+              )}
+              {exportState ? "Exporting…" : "Export"}
+              {!exportState && <ChevronDown size={13} className="opacity-70" />}
+            </button>
+            {exportMenu && (
+              <>
+                <div
+                  className="fixed inset-0 z-30"
+                  onClick={() => setExportMenu(false)}
+                />
+                <div className="absolute right-0 top-full z-40 mt-2 w-80 rounded-2xl border border-black/10 bg-white p-1.5 shadow-2xl">
+                  <ExportOption
+                    icon={<FileImage size={17} />}
+                    title="Download PNG images (.zip)"
+                    sub="Best for Instagram — one image per slide."
+                    recommended={platformInfo.exportKind === "png"}
+                    onClick={() => runExport("png")}
+                  />
+                  <ExportOption
+                    icon={<FileText size={17} />}
+                    title="Download PDF document"
+                    sub="Best for LinkedIn — upload as a document post."
+                    recommended={platformInfo.exportKind === "pdf"}
+                    onClick={() => runExport("pdf")}
+                  />
+                  <p className="px-3 pb-2 pt-1.5 text-[11px] leading-snug text-neutral-400">
+                    {platformInfo.hint} Everything is rendered in your browser at full
+                    resolution.
+                  </p>
+                </div>
+              </>
+            )}
+          </div>
+
+          <Link
+            href="/editor"
+            className="ml-0.5 flex items-center gap-1 rounded-lg border border-[#E4E2DB] bg-white px-3 py-2 text-[12.5px] font-semibold text-neutral-800 transition hover:bg-neutral-50"
+          >
+            <Plus size={14} />
+            New
+          </Link>
+        </div>
+      </header>
+
+      {/* Body */}
+      <div className="flex min-h-0 flex-1">
+        <aside className="hidden w-[212px] shrink-0 flex-col border-r border-[#E4E2DB] bg-white md:flex">
+          <SlideList
+            deck={deck}
+            selectedId={slide.id}
+            onSelect={setSelectedId}
+            onAdd={handleAdd}
+            onDuplicate={handleDuplicate}
+            onRemove={handleRemove}
+            onMove={handleMove}
+          />
+        </aside>
+
+        <main className="relative min-w-0 flex-1">
+          <CanvasStage
+            deck={deck}
+            slide={slide}
+            index={selectedIndex}
+            onCommit={commitField}
+            onPrev={() => setSelectedId(deck.slides[selectedIndex - 1]?.id ?? slide.id)}
+            onNext={() => setSelectedId(deck.slides[selectedIndex + 1]?.id ?? slide.id)}
+          />
+        </main>
+
+        <aside className="hidden w-[338px] shrink-0 flex-col border-l border-[#E4E2DB] bg-white lg:flex">
+          <Inspector
+            deck={deck}
+            slide={slide}
+            slideIndex={selectedIndex}
+            onPatchSlide={patchSelected}
+            onDeckPatch={patchDeck}
+            onSwitchTemplate={switchTemplate}
+            onBrand={setBrand}
+          />
+        </aside>
+      </div>
+
+      {drawerOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <div
+            className="absolute inset-0 bg-black/40"
+            onClick={() => setDrawerOpen(false)}
+          />
+          <div className="absolute right-0 top-0 flex h-full w-[min(340px,92vw)] flex-col bg-white shadow-2xl">
+            <div className="flex h-11 shrink-0 items-center justify-between border-b border-[#E4E2DB] pl-4 pr-2">
+              <span className="text-[11.5px] font-bold uppercase tracking-[0.13em] text-neutral-500">
+                Edit slide
+              </span>
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                aria-label="Close editor panel"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1">
+              <Inspector
+                deck={deck}
+                slide={slide}
+                slideIndex={selectedIndex}
+                onPatchSlide={patchSelected}
+                onDeckPatch={patchDeck}
+                onSwitchTemplate={switchTemplate}
+                onBrand={setBrand}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {preview && (
+        <PreviewModal
+          deck={deck}
+          index={selectedIndex}
+          onIndex={(i) => setSelectedId(deck.slides[i]?.id ?? slide.id)}
+          onClose={() => setPreview(false)}
+        />
+      )}
+
+      {exportState && (
+        <div className="pointer-events-none fixed bottom-6 left-1/2 z-[60] w-[min(360px,90vw)] -translate-x-1/2 rounded-2xl border border-black/10 bg-white p-4 shadow-2xl">
+          <div className="flex items-center gap-2.5 text-[13px] font-semibold text-neutral-900">
+            <Loader2 size={15} className="animate-spin" />
+            {exportState.progress.label}
+          </div>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-neutral-200">
+            <div
+              className="h-full rounded-full bg-[#0E1014] transition-all"
+              style={{
+                width: `${Math.round(
+                  (exportState.progress.current /
+                    Math.max(1, exportState.progress.total)) *
+                    100
+                )}%`,
+              }}
+            />
+          </div>
+          <div className="mt-1.5 text-right text-[11px] font-medium text-neutral-400">
+            {exportState.progress.current} / {exportState.progress.total}
+          </div>
+        </div>
+      )}
+
+      {toast && (
+        <div className="fixed bottom-6 left-1/2 z-[70] -translate-x-1/2 rounded-full bg-[#0E1014] px-4 py-2 text-[12.5px] font-medium text-white shadow-xl">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Segmented({
+  options,
+  value,
+  onChange,
+  title,
+}: {
+  options: { id: string; label: string }[];
+  value: string;
+  onChange: (id: string) => void;
+  title?: string;
+}) {
+  return (
+    <div
+      title={title}
+      className="flex shrink-0 items-center rounded-lg bg-[#F1EFEA] p-0.5"
+    >
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          onClick={() => onChange(o.id)}
+          className={`rounded-md px-2.5 py-1.5 text-[12px] font-semibold transition ${
+            value === o.id
+              ? "bg-white text-neutral-900 shadow-sm"
+              : "text-neutral-500 hover:text-neutral-800"
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ExportOption({
+  icon,
+  title,
+  sub,
+  recommended,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  sub: string;
+  recommended?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-[#F4F2EC]"
+    >
+      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0E1014] text-[#D7FF3F]">
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-2 text-[12.5px] font-bold text-neutral-900">
+          {title}
+          {recommended && (
+            <span className="whitespace-nowrap rounded-full bg-[#D7FF3F] px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-[#0E1014]">
+              Recommended
+            </span>
+          )}
+        </span>
+        <span className="mt-0.5 block text-[11.5px] leading-snug text-neutral-500">
+          {sub}
+        </span>
+      </span>
+    </button>
+  );
+}
