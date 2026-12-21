@@ -2,7 +2,9 @@
 
 import { useRef, useState } from "react";
 import { ImageIcon, Loader2, Search, Upload, X } from "lucide-react";
+import { useAppConfig } from "@/components/AppConfig";
 import { fileToOptimizedDataUrl } from "@/lib/export";
+import { storeImageDataUrl } from "@/lib/upload";
 import type { SlideImage } from "@/lib/deck";
 
 type StockResult = {
@@ -21,6 +23,7 @@ export function ImagePicker({
   image?: SlideImage | null;
   onChange: (img: SlideImage | null) => void;
 }) {
+  const { authEnabled } = useAppConfig();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<StockResult[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -66,7 +69,8 @@ export function ImagePicker({
         throw new Error("Please choose an image file.");
       }
       const dataUrl = await fileToOptimizedDataUrl(file, 1280, { quality: 0.8 });
-      onChange({ src: dataUrl, alt: file.name.replace(/\.[a-z0-9]+$/i, "") });
+      const src = authEnabled ? await storeImageDataUrl(dataUrl) : dataUrl;
+      onChange({ src, alt: file.name.replace(/\.[a-z0-9]+$/i, "") });
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : "Upload failed.");
     } finally {
@@ -132,7 +136,7 @@ export function ImagePicker({
           className="flex items-center gap-1.5 rounded-lg border border-app-border bg-app-panel px-3 py-2 text-[12.5px] font-semibold text-app-text transition hover:bg-app-hover disabled:opacity-50"
         >
           {uploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-          {uploading ? "Processing…" : image?.src ? "Replace with upload" : "Upload image"}
+          {uploading ? "Uploading…" : image?.src ? "Replace with upload" : "Upload image"}
         </button>
       </div>
       {uploadError && <p className="text-[11.5px] text-red-500">{uploadError}</p>}

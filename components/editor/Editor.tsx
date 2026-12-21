@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { LogoMark } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { AuthUserButton } from "@/components/AuthControls";
+import { useAppConfig } from "@/components/AppConfig";
 import { useDeckStore } from "@/lib/store";
 import {
   ASPECTS,
@@ -47,6 +49,7 @@ import { Inspector } from "./Inspector";
 import { PreviewModal } from "./PreviewModal";
 
 export function Editor({ deckId }: { deckId: string }) {
+  const { authEnabled } = useAppConfig();
   const hydrated = useDeckStore((s) => s.hydrated);
   const deck = useDeckStore((s) => s.decks[deckId]);
   const pastLen = useDeckStore((s) => s.past.length);
@@ -67,10 +70,39 @@ export function Editor({ deckId }: { deckId: string }) {
     progress: ExportProgress;
   } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [cloudLookupDone, setCloudLookupDone] = useState<string | null>(null);
 
   useEffect(() => {
     openDeck(deckId);
   }, [deckId, openDeck]);
+
+  // Direct visits / refreshes in cloud mode: fetch a deck that isn't in the
+  // bridge's list yet (e.g. created in another tab).
+  useEffect(() => {
+    if (!authEnabled || !hydrated || deck) return;
+    if (cloudLookupDone === deckId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`/api/decks/${encodeURIComponent(deckId)}`, {
+          cache: "no-store",
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { deck?: Deck };
+          if (!cancelled && data.deck) {
+            useDeckStore.getState().putDeck(data.deck);
+          }
+        }
+      } catch (err) {
+        console.error("Could not load carousel:", err);
+      } finally {
+        if (!cancelled) setCloudLookupDone(deckId);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [authEnabled, hydrated, deck, deckId, cloudLookupDone]);
 
   useEffect(() => {
     if (!toast) return;
@@ -106,7 +138,8 @@ export function Editor({ deckId }: { deckId: string }) {
     [deck, deckId, mutate, selectedIndex]
   );
 
-  if (!hydrated) {
+  const cloudLookupResolved = !authEnabled || Boolean(deck) || cloudLookupDone === deckId;
+  if (!hydrated || !cloudLookupResolved) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-app-bg text-[13px] text-app-muted">
         <Loader2 size={18} className="mr-2 animate-spin" />
@@ -125,8 +158,9 @@ export function Editor({ deckId }: { deckId: string }) {
           Carousel not found
         </h1>
         <p className="max-w-sm text-[13px] leading-relaxed text-app-muted">
-          Saved carousels live in this browser&apos;s local storage. Create a
-          new one to get started.
+          {authEnabled
+            ? "This carousel isn't in your account, or it was deleted. Create a new one to get started."
+            : "Saved carousels live in this browser's local storage. Create a new one to get started."}
         </p>
         <Link
           href="/editor"
@@ -249,6 +283,7 @@ export function Editor({ deckId }: { deckId: string }) {
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <ThemeToggle className="border-transparent bg-transparent" />
+          <AuthUserButton />
           <button
             type="button"
             title="Undo (Ctrl+Z)"

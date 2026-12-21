@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { AuthNav } from "@/components/AuthControls";
+import { useAppConfig } from "@/components/AppConfig";
 import { SlideCanvas } from "@/components/slides/SlideCanvas";
 import { TEMPLATES, buildSampleDeck } from "@/lib/templates";
 import type { Deck, TemplateId } from "@/lib/deck";
@@ -106,6 +108,7 @@ const FEATURES = [
 
 export function Landing() {
   const router = useRouter();
+  const { authEnabled } = useAppConfig();
   const [idea, setIdea] = useState("");
   const sample = useMemo(() => buildSampleDeck("bold"), []);
   const templateDecks = useMemo(
@@ -159,6 +162,7 @@ export function Landing() {
           </nav>
           <div className="flex items-center gap-2">
             <ThemeToggle className="h-9 border-app-border bg-app-panel" />
+            <AuthNav />
             <Link
               href="/editor"
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#D7FF3F] px-4 py-2 text-[13px] font-bold text-[#0E1014] transition hover:bg-[#E4FF7A]"
@@ -232,7 +236,9 @@ export function Landing() {
             ))}
           </div>
           <p className="mt-4 text-[11.5px] font-medium tracking-[0.02em] text-app-faint">
-            Free to try · no signup · works for 4:5 and 1:1 posts
+            {authEnabled
+              ? "Free to try · sign in to save your carousels · works for 4:5 and 1:1 posts"
+              : "Free to try · no signup · works for 4:5 and 1:1 posts"}
           </p>
 
           {/* Fan of sample slides */}
@@ -397,7 +403,10 @@ export function Landing() {
             </h2>
             <p className="mt-4 text-[15.5px] leading-relaxed text-[#0E1014]/70">
               Start with a topic or sample deck, edit right on the canvas, and
-              post today. No credit card, no account, no design skills.
+              post today.{" "}
+              {authEnabled
+                ? "Free to start, and your carousels sync to your account."
+                : "No credit card, no account, no design skills."}
             </p>
             <Link
               href="/editor"

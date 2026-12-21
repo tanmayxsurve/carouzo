@@ -1,0 +1,70 @@
+import { z } from "zod";
+import { TEMPLATE_IDS } from "../deck";
+
+export const paletteSchema = z.object({
+  bg: z.string().max(64),
+  surface: z.string().max(64),
+  text: z.string().max(64),
+  muted: z.string().max(64),
+  accent: z.string().max(64),
+  accentText: z.string().max(64),
+});
+
+export const brandSchema = z.object({
+  name: z.string().max(120),
+  handle: z.string().max(120),
+  // Cloud uploads store an R2-backed /api/assets/... URL; allow modest URLs only.
+  logo: z.string().max(4096).optional(),
+});
+
+const idSchema = z
+  .string()
+  .min(1)
+  .max(80)
+  .regex(/^[a-zA-Z0-9_-]+$/, "Invalid id.");
+
+export const slideSchema = z.object({
+  id: idSchema,
+  layout: z.enum(["cover", "text", "image", "quote", "list", "cta"]),
+  kicker: z.string().max(240).optional(),
+  headline: z.string().max(600),
+  body: z.string().max(4000).optional(),
+  bullets: z.array(z.string().max(500)).max(20).optional(),
+  quoteAuthor: z.string().max(160).optional(),
+  image: z
+    .object({
+      src: z.string().min(1).max(4096),
+      alt: z.string().max(600).optional(),
+      credit: z.string().max(400).optional(),
+      creditUrl: z.string().max(2048).optional(),
+    })
+    .nullable()
+    .optional(),
+});
+
+export const deckSchema = z.object({
+  id: idSchema,
+  title: z.string().max(200),
+  platform: z.enum(["instagram", "linkedin"]),
+  aspect: z.enum(["4:5", "1:1"]),
+  templateId: z.enum(TEMPLATE_IDS),
+  paletteId: z.string().min(1).max(80),
+  palette: paletteSchema,
+  fontPairId: z.string().min(1).max(80),
+  brand: brandSchema,
+  slides: z.array(slideSchema).min(1).max(20),
+  createdAt: z.number().int(),
+  updatedAt: z.number().int(),
+});
+
+export const saveDeckRequestSchema = z.object({
+  deck: deckSchema,
+});
+
+export const saveSettingsRequestSchema = z.object({
+  defaultBrand: brandSchema,
+});
+
+export const uploadAssetRequestSchema = z.object({
+  dataUrl: z.string().min(1).max(8_000_000),
+});

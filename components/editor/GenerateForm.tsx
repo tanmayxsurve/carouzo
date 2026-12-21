@@ -6,8 +6,11 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Loader2, Minus, Plus, Sparkles, Wand2 } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { AuthUserButton } from "@/components/AuthControls";
+import { useAppConfig } from "@/components/AppConfig";
 import { SlideCanvas } from "@/components/slides/SlideCanvas";
 import { useDeckStore } from "@/lib/store";
+import { saveDeckCloud } from "@/lib/upload";
 import {
   PLATFORMS,
   type Platform,
@@ -31,6 +34,7 @@ const LOADING_LINES = [
 
 export function GenerateForm() {
   const router = useRouter();
+  const { authEnabled } = useAppConfig();
   const hydrated = useDeckStore((s) => s.hydrated);
   const defaultBrand = useDeckStore((s) => s.defaultBrand);
   const putDeck = useDeckStore((s) => s.putDeck);
@@ -43,6 +47,7 @@ export function GenerateForm() {
   const [tone, setTone] = useState("");
   const [templateId, setTemplateId] = useState<TemplateId>("bold");
   const [loading, setLoading] = useState(false);
+  const [startingSample, setStartingSample] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loadingLine, setLoadingLine] = useState(0);
   const topicRef = useRef<HTMLTextAreaElement>(null);
@@ -123,6 +128,9 @@ export function GenerateForm() {
         templateId,
         brand: defaultBrand,
       });
+      if (authEnabled) {
+        await saveDeckCloud(deck);
+      }
       putDeck(deck);
       router.push(`/editor/${deck.id}`);
     } catch (err) {
@@ -136,10 +144,22 @@ export function GenerateForm() {
     }
   }
 
-  function startSample() {
+  async function startSample() {
+    if (startingSample) return;
+    setError(null);
+    setStartingSample(true);
     const deck = buildSampleDeck(templateId, platform, defaultBrand);
-    putDeck(deck);
-    router.push(`/editor/${deck.id}`);
+    try {
+      if (authEnabled) await saveDeckCloud(deck);
+      putDeck(deck);
+      router.push(`/editor/${deck.id}`);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not start the sample deck."
+      );
+    } finally {
+      setStartingSample(false);
+    }
   }
 
   return (
@@ -150,9 +170,12 @@ export function GenerateForm() {
         </Link>
         <div className="flex items-center gap-2">
           <span className="hidden rounded-full border border-app-border bg-app-panel px-3 py-1.5 text-[11.5px] font-medium text-app-muted sm:inline">
-            Saved locally · no signup needed
+            {authEnabled
+              ? "Saved to your account"
+              : "Saved locally · no signup needed"}
           </span>
           <ThemeToggle />
+          <AuthUserButton />
         </div>
       </header>
 
@@ -423,19 +446,20 @@ export function GenerateForm() {
             </span>
             <button
               type="button"
-              disabled={loading}
+              disabled={loading || startingSample}
               onClick={startSample}
               className="inline-flex items-center gap-1 font-semibold text-app-text underline decoration-app-faint underline-offset-4 transition hover:decoration-app-text disabled:opacity-40"
             >
-              Or start from a sample deck
+              {startingSample ? "Opening sample…" : "Or start from a sample deck"}
               <ArrowRight size={13} />
             </button>
           </div>
         </div>
 
         <p className="mt-5 text-center text-[12px] text-app-faint">
-          Carousels are saved in this browser&apos;s local storage. Refreshing
-          won&apos;t lose your work.
+          {authEnabled
+            ? "Carousels are saved to your account and sync across devices."
+            : "Carousels are saved in this browser's local storage. Refreshing won't lose your work."}
         </p>
       </main>
     </div>

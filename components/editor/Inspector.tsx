@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Plus, Trash2, Upload, X } from "lucide-react";
+import { Loader2, Plus, Trash2, Upload, X } from "lucide-react";
 import {
   FONT_PAIRS,
   FONT_STACKS,
@@ -16,7 +16,9 @@ import {
   type TemplateId,
 } from "@/lib/deck";
 import { TEMPLATES, getTemplate } from "@/lib/templates";
+import { useAppConfig } from "@/components/AppConfig";
 import { fileToOptimizedDataUrl } from "@/lib/export";
+import { storeImageDataUrl } from "@/lib/upload";
 import { ImagePicker } from "./ImagePicker";
 
 const inputCls =
@@ -50,7 +52,9 @@ export function Inspector({
   onSwitchTemplate: (id: TemplateId) => void;
   onBrand: (brand: Brand) => void;
 }) {
+  const { authEnabled } = useAppConfig();
   const [tab, setTab] = useState<Tab>("slide");
+  const [logoUploading, setLogoUploading] = useState(false);
   const logoRef = useRef<HTMLInputElement>(null);
 
   const usesImage =
@@ -466,24 +470,35 @@ export function Inspector({
                     onChange={async (e) => {
                       const file = e.target.files?.[0];
                       if (!file) return;
+                      setLogoUploading(true);
                       try {
                         const dataUrl = await fileToOptimizedDataUrl(file, 320, {
                           keepPng: true,
                         });
-                        onBrand({ ...deck.brand, logo: dataUrl });
-                      } catch {
-                        /* ignore */
+                        const logo = authEnabled
+                          ? await storeImageDataUrl(dataUrl)
+                          : dataUrl;
+                        onBrand({ ...deck.brand, logo });
+                      } catch (err) {
+                        console.error("Logo upload failed:", err);
+                      } finally {
+                        setLogoUploading(false);
+                        if (logoRef.current) logoRef.current.value = "";
                       }
-                      if (logoRef.current) logoRef.current.value = "";
                     }}
                   />
                   <button
                     type="button"
+                    disabled={logoUploading}
                     onClick={() => logoRef.current?.click()}
-                    className="flex items-center gap-1.5 rounded-lg border border-app-border bg-app-panel px-3 py-1.5 text-[12px] font-semibold text-app-text transition hover:bg-app-hover"
+                    className="flex items-center gap-1.5 rounded-lg border border-app-border bg-app-panel px-3 py-1.5 text-[12px] font-semibold text-app-text transition hover:bg-app-hover disabled:opacity-50"
                   >
-                    <Upload size={13} />
-                    Upload logo
+                    {logoUploading ? (
+                      <Loader2 size={13} className="animate-spin" />
+                    ) : (
+                      <Upload size={13} />
+                    )}
+                    {logoUploading ? "Uploading…" : "Upload logo"}
                   </button>
                   {deck.brand.logo && (
                     <button

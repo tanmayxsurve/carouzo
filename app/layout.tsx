@@ -1,3 +1,4 @@
+import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import {
   Inter,
@@ -5,7 +6,12 @@ import {
   Plus_Jakarta_Sans,
   Space_Grotesk,
 } from "next/font/google";
+import { AppConfigProvider } from "@/components/AppConfig";
+import { CloudBridge } from "@/components/CloudBridge";
 import "./globals.css";
+
+// Read auth config per request so Cloudflare vars/secrets work at runtime.
+export const dynamic = "force-dynamic";
 
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
@@ -47,6 +53,9 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const publishableKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
+  const authEnabled = Boolean(publishableKey && process.env.CLERK_SECRET_KEY);
+
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -60,7 +69,16 @@ export default function RootLayout({
       <body
         className={`${jakarta.variable} ${inter.variable} ${playfair.variable} ${grotesk.variable} antialiased`}
       >
-        {children}
+        <AppConfigProvider authEnabled={authEnabled}>
+          {authEnabled && publishableKey ? (
+            <ClerkProvider publishableKey={publishableKey}>
+              <CloudBridge />
+              {children}
+            </ClerkProvider>
+          ) : (
+            children
+          )}
+        </AppConfigProvider>
       </body>
     </html>
   );

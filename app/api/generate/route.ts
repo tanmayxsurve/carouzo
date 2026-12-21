@@ -10,6 +10,12 @@ import {
 import { pickStockImage, stockConfigured } from "@/lib/images";
 import type { SlideImage } from "@/lib/deck";
 import { getTemplate } from "@/lib/templates";
+import { getCurrentUserId } from "@/lib/server/auth";
+import { getBindings } from "@/lib/server/cloudflare";
+import {
+  getMonthlyGenerations,
+  incrementMonthlyGenerations,
+} from "@/lib/server/data";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -131,6 +137,17 @@ function extractJson(text: string): unknown {
 }
 
 export async function POST(req: Request) {
+  const userId = await getCurrentUserId();
+  if (!userId) {
+    return NextResponse.json(
+      {
+        error: "unauthorized",
+        message: "Please sign in to generate a carousel.",
+      },
+      { status: 401 }
+    );
+  }
+
   const ip =
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     req.headers.get("x-real-ip") ||
@@ -170,6 +187,26 @@ export async function POST(req: Request) {
       },
       { status: 503 }
     );
+  }
+
+  const { DB } = await getBindings();
+  const parsedLimit = Number(process.env.FREE_MONTHLY_GENERATIONS);
+  const monthlyLimit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : 30;
+  if (DB) {
+    try {
+      const used = await getMonthlyGenerations(DB, userId);
+      if (used >= monthlyLimit) {
+        return NextResponse.json(
+          {
+            error: "quota_exceeded",
+            message: `You've reached this month's limit of ${monthlyLimit} AI carousels. It resets on the 1st.`,
+          },
+          { status: 429 }
+        );
+      }
+    } catch (err) {
+      console.error("Usage check failed:", err);
+    }
   }
 
   const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
@@ -244,6 +281,13 @@ export async function POST(req: Request) {
       slides: clean.slides,
       imagesSkipped,
     };
+    if (DB) {
+      try {
+        await incrementMonthlyGenerations(DB, userId);
+      } catch (err) {
+        console.error("Usage increment failed:", err);
+      }
+    }
     return NextResponse.json(payload);
   } catch (err) {
     console.error("Generate error:", err);

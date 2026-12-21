@@ -6,6 +6,14 @@ import { DEFAULT_BRAND, type Brand, type Deck } from "./deck";
 
 const MAX_HISTORY = 60;
 
+// Cloud mode keeps decks in D1; localStorage is only used for the local/offline
+// mode when Clerk isn't configured (e.g. someone self-hosting without auth).
+let localPersistenceDisabled = false;
+
+export function setLocalPersistenceDisabled(disabled: boolean): void {
+  localPersistenceDisabled = disabled;
+}
+
 type DeckStore = {
   hydrated: boolean;
   decks: Record<string, Deck>;
@@ -16,6 +24,8 @@ type DeckStore = {
   lastKey: { key: string; at: number } | null;
 
   setHydrated: () => void;
+  hydrateCloud: (decks: Deck[], defaultBrand: Brand) => void;
+  resetCloud: () => void;
   putDeck: (deck: Deck) => void;
   mutate: (id: string, recipe: (deck: Deck) => Deck, historyKey?: string) => void;
   mutateWithResult: (
@@ -41,6 +51,28 @@ export const useDeckStore = create<DeckStore>()(
       lastKey: null,
 
       setHydrated: () => set({ hydrated: true }),
+
+      hydrateCloud: (decks, defaultBrand) =>
+        set((s) => ({
+          decks: Object.fromEntries(decks.map((d) => [d.id, d])),
+          defaultBrand: { ...DEFAULT_BRAND, ...defaultBrand },
+          hydrated: true,
+          activeId: s.activeId,
+          past: [],
+          future: [],
+          lastKey: null,
+        })),
+
+      resetCloud: () =>
+        set({
+          decks: {},
+          defaultBrand: { ...DEFAULT_BRAND },
+          hydrated: true,
+          activeId: null,
+          past: [],
+          future: [],
+          lastKey: null,
+        }),
 
       putDeck: (deck) =>
         set((s) => ({
@@ -132,7 +164,22 @@ export const useDeckStore = create<DeckStore>()(
     }),
     {
       name: "carousel-maker-v1",
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => ({
+        getItem: (name) =>
+          typeof window === "undefined" || localPersistenceDisabled
+            ? null
+            : window.localStorage.getItem(name),
+        setItem: (name, value) => {
+          if (typeof window !== "undefined" && !localPersistenceDisabled) {
+            window.localStorage.setItem(name, value);
+          }
+        },
+        removeItem: (name) => {
+          if (typeof window !== "undefined" && !localPersistenceDisabled) {
+            window.localStorage.removeItem(name);
+          }
+        },
+      })),
       partialize: (s) => ({
         decks: s.decks,
         defaultBrand: s.defaultBrand,

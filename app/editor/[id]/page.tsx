@@ -1,11 +1,17 @@
-"use client";
+import type { Metadata } from "next";
+import { EditorClient } from "./EditorClient";
+import { requirePageAuth } from "@/lib/server/page-auth";
 
-import { useParams } from "next/navigation";
-import { Editor } from "@/components/editor/Editor";
+export const metadata: Metadata = {
+  title: "Edit carousel — Carousel",
+};
 
-export default function EditorPage() {
-  const params = useParams<{ id: string }>();
-  const id = Array.isArray(params.id) ? params.id[0] : params.id;
-  if (!id) return null;
-  return <Editor deckId={decodeURIComponent(id)} />;
+export default async function EditorPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  await requirePageAuth(`/editor/${encodeURIComponent(id)}`);
+  return <EditorClient deckId={decodeURIComponent(id)} />;
 }
