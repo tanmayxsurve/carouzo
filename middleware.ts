@@ -17,6 +17,20 @@ export default function middleware(
   req: NextRequest,
   event: Parameters<typeof withClerk>[1]
 ) {
+  // Canonical domain: 301 the apex to www (robots/sitemap/OG live on www).
+  // API calls are left alone so webhooks/requests keep working on either host.
+  const host = (req.headers.get("host") ?? "").toLowerCase();
+  const apexHosts = new Set(["carouzo.site", "carouzo.site:443"]);
+  if (
+    apexHosts.has(host) &&
+    !req.nextUrl.pathname.startsWith("/api/")
+  ) {
+    const url = req.nextUrl.clone();
+    url.protocol = "https";
+    url.host = "www.carouzo.site";
+    return NextResponse.redirect(url.toString(), 301);
+  }
+
   const configured = Boolean(
     process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY
   );
