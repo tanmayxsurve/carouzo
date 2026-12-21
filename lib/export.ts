@@ -40,6 +40,42 @@ async function waitForAssets(host: HTMLElement): Promise<void> {
   await nextFrame();
 }
 
+const EXPORT_WIDTH_ATTR = "data-ms-w";
+const EXPORT_HEIGHT_ATTR = "data-ms-h";
+
+/**
+ * modern-screenshot copies every element's computed width/height (in px) into
+ * inline styles. That freezes content-sized flex items (e.g. bullet text
+ * spans) at their tight max-content width and single-line height, so any tiny
+ * font-metric difference in the rendered SVG makes the last word wrap and
+ * overflow its box. Mark the authored inline sizes instead, then restore only
+ * those in the clone so auto-sized elements reflow like they do on screen.
+ */
+function markAuthoredSizes(host: HTMLElement): void {
+  const els: Element[] = [host, ...Array.from(host.querySelectorAll("*"))];
+  for (const el of els) {
+    if (!(el instanceof HTMLElement)) continue;
+    el.setAttribute(EXPORT_WIDTH_ATTR, el.style.width);
+    el.setAttribute(EXPORT_HEIGHT_ATTR, el.style.height);
+  }
+}
+
+function restoreAuthoredSizes(cloned: Node): void {
+  if (!(cloned instanceof HTMLElement)) return;
+  const w = cloned.getAttribute(EXPORT_WIDTH_ATTR);
+  const h = cloned.getAttribute(EXPORT_HEIGHT_ATTR);
+  if (w === null || h === null) return;
+  if (w) cloned.style.width = w;
+  else cloned.style.removeProperty("width");
+  if (h) cloned.style.height = h;
+  else cloned.style.removeProperty("height");
+  // Chrome exposes logical aliases of width/height; they also freeze layout.
+  cloned.style.removeProperty("inline-size");
+  cloned.style.removeProperty("block-size");
+  cloned.removeAttribute(EXPORT_WIDTH_ATTR);
+  cloned.removeAttribute(EXPORT_HEIGHT_ATTR);
+}
+
 /** Renders one slide offscreen at full resolution and returns a PNG data URL. */
 export async function renderSlideToPng(
   deck: Deck,
@@ -65,6 +101,7 @@ export async function renderSlideToPng(
     );
     await nextFrame();
     await waitForAssets(host);
+    markAuthoredSizes(host);
 
     const dataUrl = await domToPng(host, {
       width: w,
@@ -72,6 +109,7 @@ export async function renderSlideToPng(
       scale: 1,
       backgroundColor: deck.palette.bg,
       fetch: { requestInit: { mode: "cors" } },
+      onCloneEachNode: restoreAuthoredSizes,
     });
     return dataUrl;
   } finally {
