@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { GenerateForm } from "@/components/editor/GenerateForm";
+import { EditorHome } from "@/components/editor/EditorHome";
 import { requirePageAuth } from "@/lib/server/page-auth";
 
 export const metadata: Metadata = {
-  title: "Create a carousel — Carouzo",
+  title: "My carousels — Carouzo",
 };
 
-export default async function NewCarouselPage() {
+export default async function EditorPage() {
   await requirePageAuth("/editor");
-  return <GenerateForm />;
+  return <EditorHome />;
 }
