@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, Link2, Plus, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { Loader2, Link2, Plus, Sparkles, Trash2 } from "lucide-react";
 import { GenerateForm } from "./GenerateForm";
 import { SlideCanvas } from "@/components/slides/SlideCanvas";
 import { useAppConfig } from "@/components/AppConfig";
@@ -28,14 +29,27 @@ function timeAgo(ts: number): string {
 
 function DeckCard({ deck }: { deck: Deck }) {
   const router = useRouter();
+  const [confirming, setConfirming] = useState(false);
   const cover = deck.slides[0];
   const template = TEMPLATES.find((t) => t.id === deck.templateId);
   const palette = PALETTES.find((p) => p.id === deck.paletteId);
+
+  const askDelete = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!confirming) {
+      setConfirming(true);
+      setTimeout(() => setConfirming(false), 3000);
+      return;
+    }
+    // Second click — really delete. CloudBridge syncs the DELETE to D1/R2.
+    useDeckStore.getState().removeDeck(deck.id);
+  };
+
   return (
     <button
       type="button"
       onClick={() => router.push(`/editor/${encodeURIComponent(deck.id)}`)}
-      className="group overflow-hidden rounded-2xl border border-app-border bg-app-panel text-left transition hover:border-app-faint hover:shadow-lg"
+      className="group relative overflow-hidden rounded-2xl border border-app-border bg-app-panel text-left transition hover:border-app-faint hover:shadow-lg"
     >
       <div className="mx-auto mt-3 h-[160px] w-[128px] overflow-hidden rounded-xl bg-app-soft">
         {cover && (
@@ -51,24 +65,44 @@ function DeckCard({ deck }: { deck: Deck }) {
           </div>
         )}
       </div>
-      <div className="px-3.5 py-3">
-        <div className="flex items-center gap-1.5">
-          <p className="min-w-0 flex-1 truncate text-[13px] font-bold text-app-text">
-            {deck.title || "Untitled carousel"}
+      <div className="flex items-center justify-between gap-1 px-3.5 py-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5">
+            <p className="min-w-0 flex-1 truncate text-[13px] font-bold text-app-text">
+              {deck.title || "Untitled carousel"}
+            </p>
+            {deck.is_public && (
+              <span title="Public share link" className="text-app-faint">
+                <Link2 size={12} />
+              </span>
+            )}
+          </div>
+          <p className="mt-0.5 truncate text-[11.5px] text-app-muted">
+            {template?.name ?? deck.templateId} · {palette?.name ?? deck.paletteId}
           </p>
-          {deck.is_public && (
-            <span title="Public share link" className="text-app-faint">
-              <Link2 size={12} />
-            </span>
-          )}
+          <p className="mt-1 text-[11px] text-app-faint">
+            Edited {timeAgo(deck.updatedAt)}
+          </p>
         </div>
-        <p className="mt-0.5 truncate text-[11.5px] text-app-muted">
-          {template?.name ?? deck.templateId} · {palette?.name ?? deck.paletteId}
-        </p>
-        <p className="mt-1 text-[11px] text-app-faint">
-          Edited {timeAgo(deck.updatedAt)}
-        </p>
+        <button
+          type="button"
+          title={confirming ? "Click again to delete" : "Delete carousel"}
+          aria-label={confirming ? "Confirm delete" : "Delete carousel"}
+          onClick={askDelete}
+          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition ${
+            confirming
+              ? "bg-red-600 text-white"
+              : "text-app-faint opacity-0 hover:bg-red-500/10 hover:text-red-500 group-hover:opacity-100"
+          }`}
+        >
+          <Trash2 size={14} />
+        </button>
       </div>
+      {confirming && (
+        <span className="absolute bottom-14 right-3 rounded-md bg-red-600 px-2 py-0.5 text-[10px] font-semibold text-white">
+          Click trash to delete
+        </span>
+      )}
     </button>
   );
 }
