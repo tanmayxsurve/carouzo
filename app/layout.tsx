@@ -87,7 +87,13 @@ export default function RootLayout({
         />
         <AppConfigProvider authEnabled={authEnabled}>
           {authEnabled && publishableKey ? (
-            <ClerkProvider publishableKey={publishableKey}>
+            <ClerkProvider
+              publishableKey={publishableKey}
+              signInUrl="/sign-in"
+              signUpUrl="/sign-up"
+              signInFallbackRedirectUrl="/editor"
+              signUpFallbackRedirectUrl="/editor"
+            >
               <CloudBridge />
               {children}
             </ClerkProvider>
