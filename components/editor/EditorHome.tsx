@@ -81,7 +81,10 @@ function DeckCard({ deck }: { deck: Deck }) {
 export function EditorHome() {
   const { authEnabled } = useAppConfig();
   const hydrated = useDeckStore((s) => s.hydrated);
-  const decks = useDeckStore((s) => Object.values(s.decks));
+  // Select the stable record and derive the array outside the hook —
+  // Object.values() in the selector would create a new array every render
+  // and loop forever.
+  const decksRecord = useDeckStore((s) => s.decks);
 
   if (!authEnabled) {
     return <GenerateForm />;
@@ -96,7 +99,7 @@ export function EditorHome() {
     );
   }
 
-  const sorted = [...decks].sort((a, b) => b.updatedAt - a.updatedAt);
+  const sorted = Object.values(decksRecord).sort((a, b) => b.updatedAt - a.updatedAt);
 
   return (
     <div className="min-h-screen bg-app-bg">
