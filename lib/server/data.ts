@@ -222,7 +222,7 @@ export async function cleanupOrphanedAssets(
   db: D1Database,
   bucket: R2Bucket,
   userId: string,
-  olderThanMs = 24 * 60 * 60 * 1000
+  olderThanMs = 60 * 60 * 1000
 ): Promise<void> {
   try {
     const decks = await listDecks(db, userId);

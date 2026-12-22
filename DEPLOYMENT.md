@@ -116,7 +116,7 @@ your dev keys in `.dev.vars` (gitignored) and restart.
 - DB schema changes: add a new file under `migrations/`, then
   `npm run db:migrate:remote` before re-deploying the worker.
 - Old R2 objects become orphaned automatically: any asset not referenced by a
-  deck or the brand kit for 24 h is deleted on the next save (see
+  deck or the brand kit for 1 h is deleted on the next save (see
   `cleanupOrphanedAssets` in `lib/server/data.ts`).
 
 ## Free-plan guardrails (Cloudflare)
