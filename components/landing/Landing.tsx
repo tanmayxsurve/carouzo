@@ -129,7 +129,7 @@ export function Landing() {
     } catch {
       /* ignore */
     }
-    router.push("/editor");
+    router.push("/editor/new");
   }
 
   function openTemplate(id: TemplateId) {
@@ -138,7 +138,7 @@ export function Landing() {
     } catch {
       /* ignore */
     }
-    router.push("/editor");
+    router.push("/editor/new");
   }
 
   return (
@@ -167,7 +167,7 @@ export function Landing() {
             <ThemeToggle className="h-9 border-app-border bg-app-panel" />
             <AuthNav />
             <Link
-              href="/editor"
+              href="/editor/new"
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#D7FF3F] px-4 py-2 text-[13px] font-bold text-[#0E1014] transition hover:bg-[#E4FF7A]"
             >
               Open the editor
@@ -412,7 +412,7 @@ export function Landing() {
                 : "No credit card, no account, no design skills."}
             </p>
             <Link
-              href="/editor"
+              href="/editor/new"
               className="mt-8 inline-flex items-center gap-2 rounded-2xl bg-[#0E1014] px-6 py-3.5 text-[14.5px] font-bold text-white transition hover:bg-[#232730]"
             >
               Start creating

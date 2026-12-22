@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Loader2, Link2, Plus, Sparkles, Trash2 } from "lucide-react";
 import { GenerateForm } from "./GenerateForm";
 import { DeleteDeckDialog } from "./DeleteDeckDialog";
+import { PlanBar } from "./PlanBar";
 import { SlideCanvas } from "@/components/slides/SlideCanvas";
 import { useAppConfig } from "@/components/AppConfig";
 import { useDeckStore } from "@/lib/store";
@@ -146,6 +147,7 @@ export function EditorHome() {
           </Link>
         </div>
 
+        <PlanBar />
         {sorted.length === 0 ? (
           <div className="mt-14 rounded-3xl border border-dashed border-app-border bg-app-panel/50 px-6 py-16 text-center">
             <p className="font-display text-lg font-bold text-app-text">

@@ -54,7 +54,7 @@ export function ShareView({ deck }: { deck: Deck }) {
             <Logo size={26} />
           </Link>
           <Link
-            href="/editor"
+            href="/editor/new"
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#D7FF3F] px-3 py-1.5 text-[12.5px] font-bold text-[#0E1014] transition hover:bg-[#E4FF7A]"
           >
             Make yours <ArrowRight size={13} />
@@ -107,7 +107,7 @@ export function ShareView({ deck }: { deck: Deck }) {
             Carouzo turns an idea into a designed carousel in seconds.
           </p>
           <Link
-            href="/editor"
+            href="/editor/new"
             className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#D7FF3F] px-5 py-2.5 text-[13.5px] font-bold text-[#0E1014] transition hover:bg-[#E4FF7A]"
           >
             Create your free carousel <ArrowRight size={14} />

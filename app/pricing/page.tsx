@@ -61,7 +61,7 @@ export default async function PricingPage() {
         <div className="flex items-center gap-3">
           <ThemeToggle />
           <Link
-            href="/editor"
+            href="/editor/new"
             className="rounded-xl border border-app-border bg-app-panel px-3.5 py-2 text-[12.5px] font-semibold text-app-text transition hover:bg-app-hover"
           >
             Open the editor
@@ -101,7 +101,7 @@ export default async function PricingPage() {
             </ul>
             <div className="mt-7">
               <Link
-                href="/editor"
+                href="/editor/new"
                 className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-app-border px-4 text-[13.5px] font-semibold text-app-text transition hover:bg-app-hover"
               >
                 Start free
