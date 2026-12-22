@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Link2, Loader2, Minus, Plus, Sparkles, Wand2 } from "lucide-react";
+import { ArrowRight, Lightbulb, Link2, Loader2, Minus, Plus, Sparkles, Wand2 } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AuthUserButton } from "@/components/AuthControls";
@@ -20,6 +20,7 @@ import {
 import { TEMPLATES, buildSampleDeck } from "@/lib/templates";
 import {
   TONES,
+  analyzeTopicPrompt,
   deckFromGenerated,
   parseRequestedSlideCount,
   type GenerateResponse,
@@ -91,6 +92,43 @@ export function GenerateForm() {
     () => Object.fromEntries(TEMPLATES.map((t) => [t.id, buildSampleDeck(t.id)])),
     []
   );
+
+  const topicAnalysis = useMemo(() => analyzeTopicPrompt(topic), [topic]);
+
+  // Helpful nudge when the prompt asks for a list that won't fit the slide count.
+  const suggestion = useMemo(() => {
+    if (mode !== "topic" || topic.trim().length < 3) return null;
+    const { requestedSlides, listCount, listNoun, recommendedSlides } =
+      topicAnalysis;
+    const noun = listNoun ?? "items";
+    const target = recommendedSlides;
+    if (requestedSlides !== null && requestedSlides < 4) {
+      const listHint =
+        listCount && listCount >= 2 && target && target >= 4 && target <= 10
+          ? target > 4
+            ? ` For ${listCount} ${noun}, ${target} slides works best (cover + ${listCount} + CTA).`
+            : ` For ${listCount} ${noun}, ${target} slides is the minimum.`
+          : "";
+      return {
+        text: `${requestedSlides} slide${requestedSlides === 1 ? "" : "s"} isn't enough for a carousel — the minimum is 4, so we set it to 4.${listHint}`,
+        target: target ?? 4,
+      };
+    }
+    if (
+      listCount &&
+      listCount >= 2 &&
+      target &&
+      slideCount < target &&
+      slideCount >= 4
+    ) {
+      const text =
+        listCount + 2 <= 10
+          ? `${slideCount} slides is tight for ${listCount} ${noun} — ${target} slides gives each one its own slide (cover + ${listCount} + CTA). With fewer, they'll be grouped together.`
+          : `${slideCount} slides is tight for ${listCount} ${noun} — use the max of ${target} slides to fit them all in.`;
+      return { text, target };
+    }
+    return null;
+  }, [mode, topic, topicAnalysis, slideCount]);
 
   const canSubmit =
     hydrated &&
@@ -318,6 +356,30 @@ export function GenerateForm() {
                 Mention a slide count and we&apos;ll match it — e.g. &ldquo;Top 5
                 places to visit in Goa in 10 slides&rdquo;.
               </p>
+              {suggestion && (
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-app-border bg-app-soft px-3.5 py-2.5 text-[12.5px] leading-snug text-app-text">
+                  <span className="flex min-w-0 flex-1 items-start gap-2">
+                    <Lightbulb
+                      size={14}
+                      className="mt-0.5 shrink-0 text-app-muted"
+                    />
+                    <span>{suggestion.text}</span>
+                  </span>
+                  {slideCount !== suggestion.target && (
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={() => {
+                        setSlideCount(suggestion.target);
+                        setError(null);
+                      }}
+                      className="shrink-0 rounded-lg bg-app-ink px-2.5 py-1.5 text-[11.5px] font-bold text-app-ink-fg transition hover:opacity-90 disabled:opacity-50"
+                    >
+                      Use {suggestion.target} slides
+                    </button>
+                  )}
+                </div>
+              )}
             </>
           ) : (
             <>

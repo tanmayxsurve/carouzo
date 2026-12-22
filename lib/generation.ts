@@ -27,7 +27,11 @@ export const generateRequestSchema = z
     text: z.string().trim().max(6000).optional(),
     url: z.string().trim().max(2000).optional(),
     platform: z.enum(["instagram", "linkedin"]),
-    slideCount: z.number().int().min(4).max(10),
+    slideCount: z
+      .number()
+      .int()
+      .min(4, "A carousel needs at least 4 slides.")
+      .max(10, "Carousels can have at most 10 slides."),
     tone: z.string().max(32).optional(),
     templateId: z.enum(TEMPLATE_IDS),
   })
@@ -98,6 +102,115 @@ export function parseRequestedSlideCount(text: string): number | null {
   );
   if (word) return SLIDE_COUNT_WORDS[word[1].toLowerCase()] ?? null;
   return null;
+}
+
+/** Removes explicit slide-count phrases (e.g. "in 10 slides") from a topic. */
+export function stripSlideCountPhrase(text: string): string {
+  const words = Object.keys(SLIDE_COUNT_WORDS).join("|");
+  const re = new RegExp(
+    `\\s*(?:\\b(?:in|into|with|as|across|using|of)\\s+)?\\b(?:\\d{1,2}|${words})\\s*[- ]?\\s*(?:slides?|pages?|cards?)\\b`,
+    "gi"
+  );
+  const cleaned = text
+    .replace(re, " ")
+    .replace(/\s+([.,!?])/g, "$1")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  return cleaned.length >= 3 ? cleaned : text;
+}
+
+const LIST_NOUNS = [
+  "places",
+  "tips",
+  "lessons",
+  "ways",
+  "habits",
+  "steps",
+  "reasons",
+  "mistakes",
+  "ideas",
+  "tools",
+  "books",
+  "apps",
+  "destinations",
+  "things",
+  "rules",
+  "strategies",
+  "secrets",
+  "examples",
+  "resources",
+  "benefits",
+  "skills",
+  "foods",
+  "spots",
+  "beaches",
+  "towns",
+  "cities",
+  "countries",
+  "websites",
+  "signs",
+  "questions",
+  "templates",
+  "tricks",
+  "hacks",
+  "facts",
+  "myths",
+  "activities",
+  "attractions",
+  "restaurants",
+  "hotels",
+  "cafes",
+  "gadgets",
+  "products",
+  "services",
+  "trends",
+  "predictions",
+  "principles",
+] as const;
+
+function parseListCount(
+  text: string
+): { count: number; noun: string } | null {
+  const nounPattern = LIST_NOUNS.join("|");
+  const words = Object.keys(SLIDE_COUNT_WORDS).join("|");
+  const numPattern = `\\d{1,2}|${words}`;
+  const re = new RegExp(
+    `\\b(${numPattern})\\s+(?:[a-z0-9'-]+\\s+){0,2}?(${nounPattern})\\b`,
+    "i"
+  );
+  const m = text.match(re);
+  if (!m) return null;
+  const raw = m[1].toLowerCase();
+  const count = /^\d+$/.test(raw) ? Number(raw) : SLIDE_COUNT_WORDS[raw];
+  if (!count || count < 1 || count > 20) return null;
+  return { count, noun: m[2].toLowerCase() };
+}
+
+export type TopicAnalysis = {
+  /** Slide count explicitly asked for in the prompt ("in 10 slides"). */
+  requestedSlides: number | null;
+  /** Item count implied by the topic ("top 5 places", "5 tips"). */
+  listCount: number | null;
+  listNoun: string | null;
+  /** Slide count that fits the topic cleanly (cover + items + CTA). */
+  recommendedSlides: number | null;
+};
+
+/** Extracts slide-count and list-size intent from a topic prompt. */
+export function analyzeTopicPrompt(text: string): TopicAnalysis {
+  const requestedSlides = parseRequestedSlideCount(text);
+  const list = parseListCount(text);
+  const recommendedSlides = list
+    ? Math.min(10, Math.max(4, list.count + 2))
+    : requestedSlides !== null
+      ? Math.min(10, Math.max(4, requestedSlides))
+      : null;
+  return {
+    requestedSlides,
+    listCount: list?.count ?? null,
+    listNoun: list?.noun ?? null,
+    recommendedSlides,
+  };
 }
 
 export const generatedSlideSchema = z.object({

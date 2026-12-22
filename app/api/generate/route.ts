@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import {
+  analyzeTopicPrompt,
   generateRequestSchema,
   generatedCarouselSchema,
   normalizeGenerated,
+  stripSlideCountPhrase,
   type GenerateResponse,
   type GeneratedSlide,
+  type TopicAnalysis,
 } from "@/lib/generation";
 import { callGeminiJson, extractJson } from "@/lib/server/gemini";
 import { pickStockImage, stockConfigured } from "@/lib/images";
@@ -61,14 +64,62 @@ const MIDDLE_LAYOUTS = [
   "image",
 ] as const;
 
+// Used when the topic lists N items and there is one middle slide per item.
+const LIST_ITEM_LAYOUTS = ["text", "image"] as const;
+// Used when there are fewer middle slides than items (group items into lists).
+const LIST_GROUPED_LAYOUTS = ["list", "text", "image", "list", "text"] as const;
+
+function pickMiddlePlan(
+  slideCount: number,
+  analysis: TopicAnalysis | null
+): string {
+  const middleCount = Math.max(0, slideCount - 2);
+  if (analysis?.listCount) {
+    const ideal = analysis.listCount + 2;
+    if (slideCount >= ideal && middleCount <= analysis.listCount + 1) {
+      return Array.from(
+        { length: middleCount },
+        (_, i) => LIST_ITEM_LAYOUTS[i % LIST_ITEM_LAYOUTS.length]
+      ).join(", ");
+    }
+    if (slideCount < ideal) {
+      return Array.from(
+        { length: middleCount },
+        (_, i) => LIST_GROUPED_LAYOUTS[i % LIST_GROUPED_LAYOUTS.length]
+      ).join(", ");
+    }
+  }
+  return MIDDLE_LAYOUTS.slice(0, middleCount).join(", ");
+}
+
+function buildListRules(
+  slideCount: number,
+  analysis: TopicAnalysis
+): string[] {
+  const n = analysis.listCount!;
+  const noun = analysis.listNoun ?? "items";
+  const ideal = n + 2;
+  return [
+    `The topic asks for a list of exactly ${n} ${noun}.`,
+    `- Include all ${n} ${noun}, each named exactly once — do not leave any out and do not add extra ${noun}.`,
+    slideCount >= ideal
+      ? `- Give each of the ${n} ${noun} its own middle slide, in order, one per slide.${
+          slideCount > ideal
+            ? " Use any spare middle slides to add depth on the listed items without introducing new ones."
+            : ""
+        }`
+      : `- There are only ${Math.max(0, slideCount - 2)} middle slides for ${n} ${noun}: the first middle slide is a list slide — put all ${n} ${noun} in its bullets, one item per bullet, each named explicitly. Use any remaining middle slides to expand on those items without introducing new ${noun} or repeating a full item list.`,
+  ];
+}
+
 function buildSystemPrompt(opts: {
   platform: string;
   slideCount: number;
   tone?: string;
   coverUsesImage: boolean;
+  analysis?: TopicAnalysis | null;
 }): string {
-  const middleCount = Math.max(0, opts.slideCount - 2);
-  const middlePlan = MIDDLE_LAYOUTS.slice(0, middleCount).join(", ");
+  const middlePlan = pickMiddlePlan(opts.slideCount, opts.analysis ?? null);
   const toneLine = opts.tone
     ? `Match this tone: ${opts.tone}.`
     : "Choose the most engaging tone for the topic.";
@@ -76,6 +127,9 @@ function buildSystemPrompt(opts: {
     opts.platform === "linkedin"
       ? "The audience is on LinkedIn: professional, insight-driven, generous with practical advice. No fluff, no corporate clichés."
       : "The audience is on Instagram: visual, fast-moving, friendly and scroll-stopping. Short lines, strong hooks.";
+  const listRules = opts.analysis?.listCount
+    ? buildListRules(opts.slideCount, opts.analysis)
+    : [];
 
   return [
     "You are a senior social media strategist and carousel copywriter.",
@@ -89,10 +143,15 @@ function buildSystemPrompt(opts: {
       : `- Cover: kicker (2-4 words), headline (max 9 words), body (max 20 words).`,
     `- Middle slides in this exact layout order: ${middlePlan || "(none)"}.`,
     `- Slide ${opts.slideCount} layout: "cta".`,
+    ...(listRules.length ? ["", ...listRules] : []),
     "",
     "Field rules by layout:",
     '- "text": kicker is a short section label like "01 — The shift" (vary the wording, not always numbered), headline (max 8 words), body (16-34 words, one clear idea, conversational).',
-    '- "list": kicker, headline (max 8 words), bullets: 3-5 items, each max 10 words, parallel and concrete, no numbers or bullets inside the strings.',
+    `- "list": kicker, headline (max 8 words), bullets: 3-5 items${
+      opts.analysis?.listCount && opts.slideCount < opts.analysis.listCount + 2
+        ? ` (up to ${opts.analysis.listCount} bullets when needed to cover the listed ${opts.analysis.listNoun ?? "items"})`
+        : ""
+    }, each max 10 words, parallel and concrete, no numbers or bullets inside the strings.`,
     '- "image": kicker, headline (max 7 words), body (max 16 words), imageQuery (2-5 word concrete stock-photo search phrase describing a real photograph, e.g. "person writing notebook desk").',
     '- "quote": headline is the quote itself (max 16 words), quoteAuthor is a name or role — use "Your Name" only if it is an original line, optional kicker, no body.',
     '- "cta": kicker (2-4 words), headline (max 8 words), body (max 20 words) telling people what to do next (save, follow, share, comment).',
@@ -202,18 +261,21 @@ export async function POST(req: Request) {
       (article.description ? `Summary: ${article.description}\n\n` : "") +
       `Article text:\n${article.text}`;
   } else if (input.mode === "topic") {
-    sourceText = `Topic: ${input.topic}`;
+    sourceText = `Topic: ${stripSlideCountPhrase(input.topic ?? "")}`;
   } else {
     sourceText = `Turn the following content into a carousel, keeping the strongest ideas and the author's voice:\n\n${input.text}`;
   }
 
   try {
+    const topicAnalysis =
+      input.mode === "topic" ? analyzeTopicPrompt(input.topic ?? "") : null;
     const text = await callGeminiJson({
       system: buildSystemPrompt({
         platform: input.platform,
         slideCount: input.slideCount,
         tone: input.tone || undefined,
         coverUsesImage,
+        analysis: topicAnalysis,
       }),
       contents: `${sourceText}\n\nPlatform: ${input.platform}. Slides: ${input.slideCount}.${
         input.tone ? ` Tone: ${input.tone}.` : ""
