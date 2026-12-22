@@ -53,7 +53,7 @@ export function Inspector({
   onDeckPatch: (patch: Partial<Deck>, historyKey?: string) => void;
   onSwitchTemplate: (id: TemplateId) => void;
   onBrand: (brand: Brand) => void;
-  onPatchSlides: (slides: Slide[]) => void;
+  onPatchSlides: (slides: Slide[], title?: string) => void;
 }) {
   const { authEnabled } = useAppConfig();
   const [tab, setTab] = useState<Tab>("slide");

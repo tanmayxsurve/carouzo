@@ -28,7 +28,7 @@ export function AiPanel({
 }: {
   deck: Deck;
   slide: Slide;
-  onPatchSlides: (slides: Slide[]) => void;
+  onPatchSlides: (slides: Slide[], title?: string) => void;
 }) {
   const { authEnabled } = useAppConfig();
   const [target, setTarget] = useState<"slide" | "deck">("slide");
@@ -61,12 +61,13 @@ export function AiPanel({
       });
       const data = (await res.json().catch(() => ({}))) as {
         slides?: Slide[];
+        title?: string;
         message?: string;
       };
       if (!res.ok || !Array.isArray(data.slides)) {
         throw new Error(data.message ?? "The AI couldn't rewrite that. Try again.");
       }
-      onPatchSlides(data.slides);
+      onPatchSlides(data.slides, typeof data.title === "string" ? data.title : undefined);
       setDone((n) => n + 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
@@ -108,6 +109,15 @@ export function AiPanel({
         </div>
       </div>
 
+      {target === "deck" && (
+        <p className="rounded-lg bg-app-soft px-3 py-2 text-[11.5px] leading-snug text-app-muted">
+          Can also switch the topic or slide count — e.g.{" "}
+          <span className="font-medium text-app-text">
+            &ldquo;Top 5 places to visit in Goa in 10 slides&rdquo;
+          </span>
+        </p>
+      )}
+
       <div className="flex flex-wrap gap-1.5">
         {PRESETS.map((p) => (
           <button
@@ -142,7 +152,7 @@ export function AiPanel({
           placeholder={`e.g. ${
             target === "slide"
               ? "make this slide sound more urgent and scroll-stopping"
-              : "turn this into a punchy storytelling carousel"
+              : "Top 5 places to visit in Goa in 10 slides"
           }`}
           className={`${inputCls} resize-none leading-relaxed`}
         />
