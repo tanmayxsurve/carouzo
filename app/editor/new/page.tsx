@@ -7,6 +7,6 @@ export const metadata: Metadata = {
 };
 
 export default async function NewCarouselPage() {
-  await requirePageAuth("/editor");
+  await requirePageAuth("/editor/new");
   return <GenerateForm />;
 }
