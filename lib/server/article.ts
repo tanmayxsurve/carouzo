@@ -13,6 +13,10 @@ const MAX_BYTES = 2_000_000; // only the first N bytes of HTML are read
 const MAX_TEXT = 6_000;
 const TIMEOUT_MS = 8_000;
 const JINA_TIMEOUT_MS = 12_000;
+const WAYBACK_TIMEOUT_MS = 15_000;
+
+const BROWSER_UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 /** Reads up to `limit` bytes of the response body as text (streaming). */
 async function readBodyLimited(res: Response, limit: number): Promise<string> {
@@ -105,6 +109,47 @@ async function validateHost(hostname: string): Promise<boolean> {
 }
 
 /**
+ * Fallback: Wayback Machine snapshot. Archive.org serves a raw HTML copy of
+ * most popular pages, fetched from their own IPs — typically untouched by the
+ * origin site's bot walls. No account or key needed.
+ */
+async function tryWayback(
+  urlStr: string
+): Promise<{ title: string; description: string; text: string } | null> {
+  const attempts = [0, 1]; // retry once — archive.org throttles bursts
+  for (const attempt of attempts) {
+    try {
+      const snapshot = `https://web.archive.org/web/2id_/${encodeURIComponent(urlStr)}`;
+      const res = await fetch(snapshot, {
+        redirect: "follow",
+        signal: AbortSignal.timeout(WAYBACK_TIMEOUT_MS),
+        headers: {
+          "user-agent": BROWSER_UA,
+          accept: "text/html,application/xhtml+xml,*/*",
+        },
+      });
+      if (!res.ok) {
+        if (attempt < attempts.length - 1) {
+          await new Promise((r) => setTimeout(r, 2000));
+        }
+        continue;
+      }
+      const body = await readBodyLimited(res, MAX_BYTES);
+      const article = extractArticle(body);
+      if (article.text.replace(/\s/g, "").length < 80) return null;
+      return article;
+    } catch {
+      if (attempt < attempts.length - 1) {
+        await new Promise((r) => setTimeout(r, 2000));
+        continue;
+      }
+      return null;
+    }
+  }
+  return null;
+}
+
+/**
  * Fallback reader for bot-protected pages: Jina Reader (r.jina.ai) renders the
  * page server-side and returns Markdown text, which bypasses most news sites'
  * 403 bot walls. Only used when the direct fetch is blocked or yields no text.
@@ -175,10 +220,29 @@ function extractArticle(html: string): { title: string; description: string; tex
     .replace(/<(script|style|noscript|svg|template|head|iframe|form)[^>]*>[\s\S]*?<\/\1>/gi, " ")
     .replace(/<!--[\s\S]*?-->/g, " ");
 
+  // Prefer semantic regions (<article> / <main>) so nav menus don't pollute
+  // the extracted text.
+  let region = cleaned;
+  const articleStart = /<article[^>]*>/i.exec(cleaned);
+  if (articleStart) {
+    const after = cleaned.slice(articleStart.index);
+    const articleEnd = /<\/article>/i.exec(after);
+    region = articleEnd
+      ? after.slice(0, articleEnd.index + "</article>".length)
+      : after.slice(0, 120_000);
+  } else {
+    const mainStart = /<main[^>]*>/i.exec(cleaned);
+    if (mainStart) {
+      const after = cleaned.slice(mainStart.index);
+      const mainEnd = /<\/main>/i.exec(after);
+      region = mainEnd ? after.slice(0, mainEnd.index) : after;
+    }
+  }
+
   const title =
     /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i.exec(cleaned)?.[1] ||
     /<title[^>]*>([\s\S]*?)<\/title>/i.exec(cleaned)?.[1] ||
-    /<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(cleaned)?.[1] ||
+    /<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(region)?.[1] ||
     "";
   const description =
     /<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i.exec(cleaned)?.[1] ||
@@ -186,14 +250,15 @@ function extractArticle(html: string): { title: string; description: string; tex
     "";
 
   // Pull prose from paragraphs, headings, list items and blockquotes.
+  // Small blocks are usually nav/menu noise, so drop anything under 14 chars.
   const blocks: string[] = [];
   const blockRe =
     /<(p|h1|h2|h3|h4|h5|h6|li|blockquote)[^>]*>([\s\S]*?)<\/\1>/gi;
   let m: RegExpExecArray | null;
-  while ((m = blockRe.exec(cleaned)) !== null) {
+  while ((m = blockRe.exec(region)) !== null) {
     const innerText = stripTags(m[2]);
-    if (innerText.length >= 2) blocks.push(innerText);
-    if (blocks.length >= 120) break;
+    if (innerText.length >= 14) blocks.push(innerText);
+    if (blocks.length >= 150) break;
   }
 
   let text = blocks.join("\n").slice(0, MAX_TEXT);
@@ -247,8 +312,7 @@ export async function fetchArticle(rawUrl: string): Promise<ArticleResult> {
         signal: AbortSignal.timeout(TIMEOUT_MS),
         // A realistic browser UA: many news sites 403 obvious bot strings.
         headers: {
-          "user-agent":
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+          "user-agent": BROWSER_UA,
           accept:
             "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
           "accept-language": "en-US,en;q=0.9",
@@ -264,7 +328,9 @@ export async function fetchArticle(rawUrl: string): Promise<ArticleResult> {
     }
 
     if (res.status === 403 || res.status === 401 || res.status === 429) {
-      // Some sites are bot-protected — let the reader proxy render the page.
+      // Some sites are bot-protected — try archived + reader-proxy fallbacks.
+      const wayback = await tryWayback(current.toString());
+      if (wayback) return { ok: true, ...wayback };
       const jina = await tryJinaReader(current.toString());
       if (jina) return { ok: true, ...jina };
       return {
@@ -272,7 +338,7 @@ export async function fetchArticle(rawUrl: string): Promise<ArticleResult> {
         status: 403,
         error: "blocked",
         message:
-          "This site blocks automated readers. Try copying and pasting the article text instead — or use a different link.",
+          "This site blocks automated readers. Try copying and pasting the article text instead — or if it's a brand-new story, try again in a day or two once it's archived.",
       };
     }
 
@@ -342,7 +408,9 @@ export async function fetchArticle(rawUrl: string): Promise<ArticleResult> {
 
     const article = extractArticle(body);
     if (article.text.replace(/\s/g, "").length < 80) {
-      // Page fetched but not much readable text — try the reader proxy.
+      // Page fetched but not much readable text — try fallbacks.
+      const wayback = await tryWayback(current.toString());
+      if (wayback) return { ok: true, ...wayback };
       const jina = await tryJinaReader(current.toString());
       if (jina) return { ok: true, ...jina };
       return {

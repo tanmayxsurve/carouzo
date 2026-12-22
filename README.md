@@ -40,6 +40,7 @@ Open http://localhost:3000. The app works without any keys: use **"Or start from
 | `GEMINI_API_KEY` | For AI generation | Google AI Studio key (`https://aistudio.google.com/apikey`). Server-side only. |
 | `GEMINI_MODEL` | No | Override the model (default `gemini-3.5-flash-lite`). |
 | `GEMINI_MODEL_FALLBACK` | No | Auto-retry model when the primary is overloaded/unavailable (default `gemini-3.5-flash`). |
+| `JINA_API_KEY` | No | Optional Jina Reader key (https://jina.ai/reader) — lifts per-domain blocks for the link→carousel fallback reader. |
 | `UNSPLASH_ACCESS_KEY` | For stock photo search | Unsplash developer Access Key (`https://unsplash.com/developers`). Uploads work without it. |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` + `CLERK_SECRET_KEY` | For cloud mode | Clerk keys. Both must be set or the app stays in local mode. |
 | `NEXT_PUBLIC_CLERK_SIGN_IN_URL`, `NEXT_PUBLIC_CLERK_SIGN_UP_URL` | No | Set by `clerk init` (`/sign-in`, `/sign-up`). |
