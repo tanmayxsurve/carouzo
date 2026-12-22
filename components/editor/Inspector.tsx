@@ -20,6 +20,7 @@ import { useAppConfig } from "@/components/AppConfig";
 import { fileToOptimizedDataUrl } from "@/lib/export";
 import { storeImageDataUrl } from "@/lib/upload";
 import { ImagePicker } from "./ImagePicker";
+import { AiPanel } from "./AiPanel";
 
 const inputCls =
   "w-full rounded-lg border border-app-border bg-app-input px-3 py-2 text-[13px] text-app-text outline-none transition placeholder:text-app-faint focus:border-app-ink focus:ring-2 focus:ring-app-ring";
@@ -33,7 +34,7 @@ const PALETTE_LABELS: Record<keyof Palette, string> = {
   accentText: "Text on accent",
 };
 
-type Tab = "slide" | "design" | "brand";
+type Tab = "slide" | "design" | "brand" | "ai";
 
 export function Inspector({
   deck,
@@ -43,6 +44,7 @@ export function Inspector({
   onDeckPatch,
   onSwitchTemplate,
   onBrand,
+  onPatchSlides,
 }: {
   deck: Deck;
   slide: Slide;
@@ -51,6 +53,7 @@ export function Inspector({
   onDeckPatch: (patch: Partial<Deck>, historyKey?: string) => void;
   onSwitchTemplate: (id: TemplateId) => void;
   onBrand: (brand: Brand) => void;
+  onPatchSlides: (slides: Slide[]) => void;
 }) {
   const { authEnabled } = useAppConfig();
   const [tab, setTab] = useState<Tab>("slide");
@@ -102,6 +105,7 @@ export function Inspector({
             ["slide", "Slide"],
             ["design", "Design"],
             ["brand", "Brand"],
+            ["ai", "AI"],
           ] as [Tab, string][]
         ).map(([id, label]) => (
           <button
@@ -519,6 +523,13 @@ export function Inspector({
               default for new carousels.
             </div>
           </div>
+        )}
+        {tab === "ai" && (
+          <AiPanel
+            deck={deck}
+            slide={slide}
+            onPatchSlides={onPatchSlides}
+          />
         )}
       </div>
     </div>

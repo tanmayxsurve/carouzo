@@ -10,6 +10,10 @@ import { clerkConfigured } from "./auth";
  */
 export async function requirePageAuth(path: string): Promise<void> {
   if (!clerkConfigured()) return;
+  // Local dev: CAROUZO_DEV_USER bypasses sign-in for page routes too.
+  if (process.env.NODE_ENV !== "production" && process.env.CAROUZO_DEV_USER) {
+    return;
+  }
   const { userId } = await auth();
   if (userId) return;
 

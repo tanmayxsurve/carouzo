@@ -66,6 +66,16 @@ export const saveSettingsRequestSchema = z.object({
   defaultBrand: brandSchema,
 });
 
+/** AI rewrite request: rewrite the whole deck or a single slide. */
+export const rewriteRequestSchema = z.object({
+  target: z.enum(["deck", "slide"]),
+  slideId: idSchema.optional(),
+  instruction: z.string().trim().min(2).max(500),
+  deck: deckSchema,
+});
+
+export type RewriteRequest = z.infer<typeof rewriteRequestSchema>;
+
 export const uploadAssetRequestSchema = z.object({
   dataUrl: z.string().min(1).max(8_000_000),
 });

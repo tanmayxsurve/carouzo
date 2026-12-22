@@ -420,6 +420,9 @@ export function Editor({ deckId }: { deckId: string }) {
             onDeckPatch={patchDeck}
             onSwitchTemplate={switchTemplate}
             onBrand={setBrand}
+            onPatchSlides={(next) =>
+              mutate(deckId, (d) => ({ ...d, slides: next }), "ai-rewrite")
+            }
           />
         </aside>
       </div>
@@ -453,6 +456,9 @@ export function Editor({ deckId }: { deckId: string }) {
                 onDeckPatch={patchDeck}
                 onSwitchTemplate={switchTemplate}
                 onBrand={setBrand}
+                onPatchSlides={(next) =>
+                  mutate(deckId, (d) => ({ ...d, slides: next }), "ai-rewrite")
+                }
               />
             </div>
           </div>

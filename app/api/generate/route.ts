@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { GoogleGenAI } from "@google/genai";
 import {
   generateRequestSchema,
   generatedCarouselSchema,
@@ -7,6 +6,7 @@ import {
   type GenerateResponse,
   type GeneratedSlide,
 } from "@/lib/generation";
+import { callGeminiJson, extractJson } from "@/lib/server/gemini";
 import { pickStockImage, stockConfigured } from "@/lib/images";
 import type { SlideImage } from "@/lib/deck";
 import { getTemplate } from "@/lib/templates";
@@ -105,20 +105,6 @@ function buildSystemPrompt(opts: {
     `- ${platformLine}`,
     "- title: a short internal project title, max 8 words, no hashtags.",
   ].join("\n");
-}
-
-function extractJson(text: string): unknown {
-  const trimmed = text.trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
-  try {
-    return JSON.parse(trimmed);
-  } catch {
-    const start = trimmed.indexOf("{");
-    const end = trimmed.lastIndexOf("}");
-    if (start >= 0 && end > start) {
-      return JSON.parse(trimmed.slice(start, end + 1));
-    }
-    throw new Error("Model did not return JSON");
-  }
 }
 
 export async function POST(req: Request) {
@@ -221,56 +207,19 @@ export async function POST(req: Request) {
     sourceText = `Turn the following content into a carousel, keeping the strongest ideas and the author's voice:\n\n${input.text}`;
   }
 
-  const fallbackModelEnv = process.env.GEMINI_MODEL_FALLBACK || "gemini-3.5-flash";
-  let lastModel = model;
-
   try {
-    const runModel = async (modelName: string) => {
-      const ai = new GoogleGenAI({ apiKey });
-      const response = await ai.models.generateContent({
-        model: modelName,
-        contents: `${sourceText}\n\nPlatform: ${input.platform}. Slides: ${input.slideCount}.${
-          input.tone ? ` Tone: ${input.tone}.` : ""
-        }`,
-        config: {
-          systemInstruction: buildSystemPrompt({
-            platform: input.platform,
-            slideCount: input.slideCount,
-            tone: input.tone || undefined,
-            coverUsesImage,
-          }),
-          responseMimeType: "application/json",
-          responseJsonSchema: RESPONSE_SCHEMA,
-          temperature: 0.9,
-          maxOutputTokens: 8192,
-        },
-      });
-      return response;
-    };
-
-    // Primary model with an automatic fallback for transient overload (503)
-    // or model unavailability, so one busy model can't deadlock generation.
-    const fallbackModel = fallbackModelEnv;
-    let response;
-    try {
-      response = await runModel(model);
-    } catch (err) {
-      const transient =
-        err instanceof Error && /high demand|UNAVAILABLE|503|quota/i.test(err.message);
-      const modelGone =
-        err instanceof Error &&
-        /NOT_FOUND|no longer available|is not found for API version/i.test(err.message);
-      if ((transient || modelGone) && fallbackModel !== model) {
-        console.warn(`Gemini ${model} failed, falling back to ${fallbackModel}:`, (err as Error).message);
-        lastModel = fallbackModel;
-        response = await runModel(fallbackModel);
-      } else {
-        throw err;
-      }
-    }
-
-    const text = response.text;
-    if (!text) throw new Error("Empty response from model");
+    const text = await callGeminiJson({
+      system: buildSystemPrompt({
+        platform: input.platform,
+        slideCount: input.slideCount,
+        tone: input.tone || undefined,
+        coverUsesImage,
+      }),
+      contents: `${sourceText}\n\nPlatform: ${input.platform}. Slides: ${input.slideCount}.${
+        input.tone ? ` Tone: ${input.tone}.` : ""
+      }`,
+      schema: RESPONSE_SCHEMA,
+    });
     const json = extractJson(text);
     const validated = generatedCarouselSchema.safeParse(json);
     if (!validated.success) {
@@ -325,7 +274,7 @@ export async function POST(req: Request) {
       err instanceof Error && /API key|PERMISSION_DENIED|UNAUTHENTICATED/i.test(err.message)
         ? "The Gemini API key was rejected. Check GEMINI_API_KEY in .env.local."
         : err instanceof Error && /NOT_FOUND|no longer available to new users|is not found for API version/i.test(err.message)
-          ? `The Gemini model "${lastModel}" isn't available. Set GEMINI_MODEL (and GEMINI_MODEL_FALLBACK) in .env.local to a supported model (e.g. gemini-3.5-flash-lite, gemini-3.5-flash) and restart the server.`
+          ? `The Gemini model "${model}" isn't available. Set GEMINI_MODEL (and GEMINI_MODEL_FALLBACK) in .env.local to a supported model (e.g. gemini-3.5-flash-lite, gemini-3.5-flash) and restart the server.`
           : err instanceof Error && /high demand|UNAVAILABLE|503/i.test(err.message)
             ? "The AI service is busy right now — try again in a minute."
             : "The AI couldn't finish that carousel. Try again, or shorten your input.";
