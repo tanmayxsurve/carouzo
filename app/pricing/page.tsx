@@ -10,6 +10,7 @@ import {
 import { clerkConfigured } from "@/lib/server/auth";
 import {
   dodoConfigured,
+  dodoEnvironment,
   lifetimePriceText,
   monthlyPriceText,
   yearlyPriceText,
@@ -223,6 +224,11 @@ export default async function PricingPage() {
           })}
         </div>
 
+        {billingConfigured && dodoEnvironment() === "test_mode" && (
+          <p className="mx-auto mt-10 w-fit rounded-full border border-app-border bg-app-soft px-3.5 py-1.5 text-center text-[11.5px] font-semibold text-app-muted">
+            Test mode — payments are simulated, no real charges.
+          </p>
+        )}
         <p className="mt-12 text-center text-[12.5px] text-app-muted">
           {currentPlan
             ? `You're on the ${currentPlan} plan. `

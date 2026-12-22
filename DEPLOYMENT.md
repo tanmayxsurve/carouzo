@@ -150,6 +150,40 @@ per IP, plus the monthly per-user quota (`FREE_MONTHLY_GENERATIONS`, default 30)
    paid limit; `/api/billing/portal` points the user at Dodo's customer portal.
 4. Billing needs **cloud mode** (Clerk keys) — anonymous mode has no accounts to bill.
 
+#### Testing in Dodo test mode, then switching to live
+
+Dodo test and live modes have **separate API keys, webhook secrets and product
+IDs**, so switching means replacing the same five secrets — no code change or
+redeploy needed.
+
+1. In the Dodo dashboard switch the mode toggle to **Test Mode**.
+2. Create the three test products (Monthly subscription $5, Yearly subscription
+   $49, Lifetime one-time $99) and copy their **test** product IDs.
+3. Create a **test** API key, and a **test** webhook:
+   `https://www.carouzo.site/api/billing/webhook` with all `subscription.*`
+   events + `payment.succeeded`.
+4. Set the worker secrets (enter each value at the prompt):
+   ```bash
+   npx wrangler secret put DODO_PAYMENTS_API_KEY          # test key
+   npx wrangler secret put DODO_PAYMENTS_WEBHOOK_KEY      # test webhook secret
+   npx wrangler secret put DODO_MONTHLY_PRODUCT_ID        # test product id
+   npx wrangler secret put DODO_YEARLY_PRODUCT_ID         # test product id
+   npx wrangler secret put DODO_LIFETIME_PRODUCT_ID       # test product id
+   npx wrangler secret put DODO_PAYMENTS_ENVIRONMENT      # value: test_mode
+   ```
+   `/pricing` will show a "Test mode — payments are simulated" badge while
+   `DODO_PAYMENTS_ENVIRONMENT` is `test_mode`.
+5. Run test purchases with Dodo test cards; verify the plan updates:
+   ```bash
+   npx wrangler d1 execute carouzo-db --remote \
+     --command "SELECT user_id, plan, status, current_period_end FROM subscriptions"
+   ```
+6. **Switch to live:** flip the dashboard to Live Mode, create the live products
+   (same prices), live API key, and live webhook (same URL + events). Update all
+   five secrets above to the live values and set
+   `DODO_PAYMENTS_ENVIRONMENT=live_mode`. The test-mode badge disappears and
+   existing test subscriptions do not carry over.
+
 - **Build-time env gotcha (important):** OpenNext embeds the build machine's
   `.env*` values into the worker, so a deploy run from this repo would bundle
   the *dev* Clerk keys from `.env.local` — and dev keys only work on localhost.

@@ -33,14 +33,16 @@ export function dodoConfigured(): boolean {
   );
 }
 
+export function dodoEnvironment(): DodoEnvironment {
+  return process.env.DODO_PAYMENTS_ENVIRONMENT === "live_mode"
+    ? "live_mode"
+    : "test_mode";
+}
+
 export function dodoClient(): DodoPayments {
-  const environment: DodoEnvironment =
-    process.env.DODO_PAYMENTS_ENVIRONMENT === "live_mode"
-      ? "live_mode"
-      : "test_mode";
   return new DodoPayments({
     bearerToken: process.env.DODO_PAYMENTS_API_KEY!,
-    environment,
+    environment: dodoEnvironment(),
   });
 }
 
