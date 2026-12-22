@@ -21,6 +21,7 @@ import { TEMPLATES, buildSampleDeck } from "@/lib/templates";
 import {
   TONES,
   deckFromGenerated,
+  parseRequestedSlideCount,
   type GenerateResponse,
 } from "@/lib/generation";
 
@@ -59,6 +60,10 @@ export function GenerateForm() {
       const saved = sessionStorage.getItem("carouzo.prompt");
       if (saved) {
         setTopic(saved);
+        const requested = parseRequestedSlideCount(saved);
+        if (requested !== null) {
+          setSlideCount(Math.min(10, Math.max(4, requested)));
+        }
         sessionStorage.removeItem("carouzo.prompt");
         setTimeout(() => topicRef.current?.focus(), 50);
       }
@@ -271,13 +276,18 @@ export function GenerateForm() {
                 maxLength={300}
                 rows={2}
                 onChange={(e) => {
-                  setTopic(e.target.value);
+                  const value = e.target.value;
+                  setTopic(value);
                   setError(null);
+                  const requested = parseRequestedSlideCount(value);
+                  if (requested !== null) {
+                    setSlideCount(Math.min(10, Math.max(4, requested)));
+                  }
                 }}
                 onKeyDown={(e) => {
                   if ((e.metaKey || e.ctrlKey) && e.key === "Enter") generate();
                 }}
-                placeholder="e.g. 5 lessons from my first year freelancing"
+                placeholder="e.g. Top 5 places to visit in Goa in 10 slides"
                 className="w-full resize-none rounded-2xl border border-app-border bg-app-input px-4 py-3.5 font-display text-[18px] font-semibold leading-snug tracking-[-0.01em] text-app-text outline-none transition placeholder:font-normal placeholder:text-app-faint focus:border-app-ink focus:bg-app-panel focus:ring-4 focus:ring-app-ring"
               />
               <div className="mt-2 flex flex-wrap gap-1.5">
@@ -291,13 +301,23 @@ export function GenerateForm() {
                     key={idea}
                     type="button"
                     disabled={loading}
-                    onClick={() => setTopic(idea)}
+                    onClick={() => {
+                      setTopic(idea);
+                      const requested = parseRequestedSlideCount(idea);
+                      if (requested !== null) {
+                        setSlideCount(Math.min(10, Math.max(4, requested)));
+                      }
+                    }}
                     className="rounded-full border border-app-border bg-app-panel px-2.5 py-1 text-[11.5px] font-medium text-app-muted transition hover:border-app-faint hover:text-app-text"
                   >
                     {idea}
                   </button>
                 ))}
               </div>
+              <p className="mt-2 text-[12px] leading-relaxed text-app-muted">
+                Mention a slide count and we&apos;ll match it — e.g. &ldquo;Top 5
+                places to visit in Goa in 10 slides&rdquo;.
+              </p>
             </>
           ) : (
             <>

@@ -60,6 +60,46 @@ export const generateRequestSchema = z
 
 export type GenerateRequest = z.infer<typeof generateRequestSchema>;
 
+const SLIDE_COUNT_WORDS: Record<string, number> = {
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+  thirteen: 13,
+  fourteen: 14,
+  fifteen: 15,
+  sixteen: 16,
+  seventeen: 17,
+  eighteen: 18,
+  nineteen: 19,
+  twenty: 20,
+};
+
+/**
+ * Detects an explicit slide count in a topic prompt, e.g. "in 10 slides",
+ * "a 5-slide carousel" or "ten slides". Returns null when none is mentioned.
+ */
+export function parseRequestedSlideCount(text: string): number | null {
+  const digit = text.match(/\b(\d{1,2})\s*[- ]?\s*(?:slides?|pages?|cards?)\b/i);
+  if (digit) {
+    const n = Number(digit[1]);
+    if (n >= 1 && n <= 20) return n;
+  }
+  const words = Object.keys(SLIDE_COUNT_WORDS).join("|");
+  const word = text.match(
+    new RegExp(`\\b(${words})\\s*[- ]?\\s*(?:slides?|pages?|cards?)\\b`, "i")
+  );
+  if (word) return SLIDE_COUNT_WORDS[word[1].toLowerCase()] ?? null;
+  return null;
+}
+
 export const generatedSlideSchema = z.object({
   layout: z.enum(["cover", "text", "image", "quote", "list", "cta"]),
   kicker: z.string().optional(),
