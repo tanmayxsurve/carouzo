@@ -9,9 +9,34 @@
  */
 
 const MAX_HOPS = 3;
-const MAX_BYTES = 2_000_000;
+const MAX_BYTES = 2_000_000; // only the first N bytes of HTML are read
 const MAX_TEXT = 6_000;
 const TIMEOUT_MS = 8_000;
+const JINA_TIMEOUT_MS = 12_000;
+
+/** Reads up to `limit` bytes of the response body as text (streaming). */
+async function readBodyLimited(res: Response, limit: number): Promise<string> {
+  if (!res.body) {
+    const full = await res.text();
+    return full.slice(0, limit);
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: false });
+  let text = "";
+  let size = 0;
+  try {
+    while (size < limit) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      text += decoder.decode(value, { stream: true });
+      if (text.length > limit) break;
+    }
+  } finally {
+    reader.cancel().catch(() => {});
+  }
+  return text;
+}
 
 export type ArticleResult =
   | { ok: true; title: string; description: string; text: string }
@@ -77,6 +102,50 @@ async function validateHost(hostname: string): Promise<boolean> {
   const ips = await lookupHost(hostname);
   if (ips.length === 0) return true; // DNS hiccup — allow, fetch will surface 404s
   return ips.every((ip) => !isPrivateIp(ip));
+}
+
+/**
+ * Fallback reader for bot-protected pages: Jina Reader (r.jina.ai) renders the
+ * page server-side and returns Markdown text, which bypasses most news sites'
+ * 403 bot walls. Only used when the direct fetch is blocked or yields no text.
+ */
+async function tryJinaReader(
+  urlStr: string
+): Promise<{ title: string; description: string; text: string } | null> {
+  try {
+    const headers: Record<string, string> = {
+      accept: "text/markdown,text/plain,*/*",
+      "x-return-format": "markdown",
+    };
+    // An optional Jina Reader API key (https://jina.ai) lifts the anonymous
+    // per-domain abuse blocks and raises free-tier rate limits.
+    const jinaKey = process.env.JINA_API_KEY;
+    if (jinaKey) headers.authorization = `Bearer ${jinaKey}`;
+
+    const res = await fetch(`https://r.jina.ai/${encodeURIComponent(urlStr)}`, {
+      redirect: "follow",
+      signal: AbortSignal.timeout(JINA_TIMEOUT_MS),
+      headers,
+    });
+    if (!res.ok) return null;
+    const raw = await res.text();
+    if (raw.length > MAX_BYTES) return null;
+
+    const text = raw
+      .split("\n")
+      .filter((line) => !/^(powered by jina|markdown text exported|⁉️|❓)/i.test(line.trim()))
+      .join("\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .replace(/^https?:\/\/\S+\n+/i, "")
+      .trim()
+      .slice(0, MAX_TEXT);
+
+    if (text.replace(/\s/g, "").length < 80) return null;
+    const title = /^#\s+(.+)$/m.exec(text)?.[1]?.trim()?.slice(0, 160) ?? "";
+    return { title, description: "", text };
+  } catch {
+    return null;
+  }
 }
 
 function decodeEntities(text: string): string {
@@ -176,10 +245,13 @@ export async function fetchArticle(rawUrl: string): Promise<ArticleResult> {
       res = await fetch(current.toString(), {
         redirect: "manual",
         signal: AbortSignal.timeout(TIMEOUT_MS),
+        // A realistic browser UA: many news sites 403 obvious bot strings.
         headers: {
           "user-agent":
-            "Mozilla/5.0 (compatible; CarouzoBot/1.0; +https://www.carouzo.site)",
-          accept: "text/html,text/plain,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.5",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+          accept:
+            "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+          "accept-language": "en-US,en;q=0.9",
         },
       });
     } catch {
@@ -188,6 +260,19 @@ export async function fetchArticle(rawUrl: string): Promise<ArticleResult> {
         status: 502,
         error: "fetch_failed",
         message: "Couldn't reach that page. Check the link and try again.",
+      };
+    }
+
+    if (res.status === 403 || res.status === 401 || res.status === 429) {
+      // Some sites are bot-protected — let the reader proxy render the page.
+      const jina = await tryJinaReader(current.toString());
+      if (jina) return { ok: true, ...jina };
+      return {
+        ok: false,
+        status: 403,
+        error: "blocked",
+        message:
+          "This site blocks automated readers. Try copying and pasting the article text instead — or use a different link.",
       };
     }
 
@@ -245,18 +330,21 @@ export async function fetchArticle(rawUrl: string): Promise<ArticleResult> {
       };
     }
 
-    const body = await res.text();
-    if (body.length > MAX_BYTES) {
+    const body = await readBodyLimited(res, MAX_BYTES);
+    if (body.replace(/\s/g, "").length < 40) {
       return {
         ok: false,
-        status: 413,
-        error: "too_large",
-        message: "That page is too large to summarize.",
+        status: 422,
+        error: "no_content",
+        message: "Couldn't read meaningful text from that page.",
       };
     }
 
     const article = extractArticle(body);
     if (article.text.replace(/\s/g, "").length < 80) {
+      // Page fetched but not much readable text — try the reader proxy.
+      const jina = await tryJinaReader(current.toString());
+      if (jina) return { ok: true, ...jina };
       return {
         ok: false,
         status: 422,
