@@ -2,11 +2,34 @@ import DodoPayments from "dodopayments";
 
 export type DodoEnvironment = "test_mode" | "live_mode";
 
+/** Paid plan tiers. Free is not listed — it's the absence of any of these. */
+export type PaidPlan = "monthly" | "yearly" | "lifetime";
+
+export const PAID_PLANS: PaidPlan[] = ["monthly", "yearly", "lifetime"];
+
+export const PLAN_LABELS: Record<PaidPlan, string> = {
+  monthly: "Monthly plan",
+  yearly: "Yearly plan",
+  lifetime: "Lifetime plan",
+};
+
+const PLAN_PRODUCT_ENV: Record<PaidPlan, string> = {
+  monthly: "DODO_MONTHLY_PRODUCT_ID",
+  yearly: "DODO_YEARLY_PRODUCT_ID",
+  lifetime: "DODO_LIFETIME_PRODUCT_ID",
+};
+
+function env(name: string): string | undefined {
+  const v = process.env[name];
+  return v && v.trim() !== "" ? v.trim() : undefined;
+}
+
 export function dodoConfigured(): boolean {
   return Boolean(
     process.env.DODO_PAYMENTS_API_KEY &&
       process.env.DODO_PAYMENTS_WEBHOOK_KEY &&
-      process.env.DODO_PAYMENTS_PRO_PRODUCT_ID
+      (PAID_PLANS.some((p) => env(PLAN_PRODUCT_ENV[p])) ||
+        env("DODO_PAYMENTS_PRO_PRODUCT_ID")) // legacy single-Pro compatibility
   );
 }
 
@@ -21,49 +44,37 @@ export function dodoClient(): DodoPayments {
   });
 }
 
-export function proProductId(): string {
-  return process.env.DODO_PAYMENTS_PRO_PRODUCT_ID!;
+/** Product id to sell for a plan, or the legacy Pro product for monthly. */
+export function planProductId(plan: PaidPlan): string | undefined {
+  const direct = env(PLAN_PRODUCT_ENV[plan]);
+  if (direct) return direct;
+  if (plan === "monthly") return env("DODO_PAYMENTS_PRO_PRODUCT_ID");
+  return undefined;
 }
 
-export function proPriceText(): string {
-  return process.env.DODO_PAYMENTS_PRO_PRICE_TEXT || "$8/month";
+/** Reverse map: which plan owns this Dodo product id (null if unknown). */
+export function planFromProductId(productId: unknown): PaidPlan | null {
+  if (typeof productId !== "string") return null;
+  for (const plan of PAID_PLANS) {
+    const id = env(PLAN_PRODUCT_ENV[plan]);
+    if (id && id === productId) return plan;
+  }
+  if (env("DODO_PAYMENTS_PRO_PRODUCT_ID") === productId) return "monthly";
+  return null;
+}
+
+export function monthlyPriceText(): string {
+  return process.env.DODO_MONTHLY_PRICE_TEXT || "$5/month";
+}
+
+export function yearlyPriceText(): string {
+  return process.env.DODO_YEARLY_PRICE_TEXT || "$49/year";
+}
+
+export function lifetimePriceText(): string {
+  return process.env.DODO_LIFETIME_PRICE_TEXT || "$99 one-time";
 }
 
 export function siteUrl(): string {
   return process.env.NEXT_PUBLIC_SITE_URL || "https://carouzo.workers.dev";
-}
-
-/**
- * Maps a verified Dodo subscription webhook payload to Carouzo state.
- * Identity resolution: metadata.carouzo_user_id first (set on the checkout
- * session), then the Dodo customer_id via billing_mappings.
- */
-export async function subscriptionFromWebhook(data: Record<string, unknown>) {
-  const metadata = data?.metadata as
-    | { carouzo_user_id?: unknown }
-    | undefined;
-  const metadataUserId =
-    typeof metadata?.carouzo_user_id === "string"
-      ? metadata.carouzo_user_id
-      : null;
-  const customer = data?.customer as { customer_id?: unknown } | undefined;
-  const customerId =
-    typeof customer?.customer_id === "string" ? customer.customer_id : null;
-  const subscriptionId =
-    typeof data?.subscription_id === "string" ? data.subscription_id : null;
-  const status = typeof data?.status === "string" ? data.status : "";
-  let periodEnd: number | null = null;
-  if (typeof data?.next_billing_date === "string") {
-    const t = Date.parse(data.next_billing_date);
-    if (Number.isFinite(t)) periodEnd = t;
-  } else if (data?.next_billing_date instanceof Date) {
-    periodEnd = data.next_billing_date.getTime();
-  }
-  return {
-    metadataUserId,
-    customerId,
-    subscriptionId,
-    status,
-    periodEnd,
-  };
 }

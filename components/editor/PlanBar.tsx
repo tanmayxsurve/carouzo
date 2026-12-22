@@ -6,12 +6,19 @@ import { ArrowRight, Loader2 } from "lucide-react";
 import { useAppConfig } from "@/components/AppConfig";
 
 type PlanStatus = {
-  plan: "free" | "pro";
+  plan: "free" | "monthly" | "yearly" | "lifetime";
   status: string;
   limit: number;
   used: number;
   subscriptionActive: boolean;
   periodEnd: number | null;
+};
+
+const PAID_LABELS: Record<string, string> = {
+  monthly: "Monthly plan",
+  yearly: "Yearly plan",
+  lifetime: "Lifetime plan",
+  pro: "Pro plan",
 };
 
 /** Small plan/quota strip at the top of the workspace. */
@@ -50,11 +57,13 @@ export function PlanBar() {
   }
 
   if (status.subscriptionActive) {
+    const label = PAID_LABELS[status.plan] ?? "Paid plan";
     return (
       <div className="mt-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#D7FF3F]/50 bg-app-panel px-4 py-3">
         <p className="text-[12.5px] font-semibold text-app-text">
           <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#D7FF3F]" />
-          Pro plan · {status.limit.toLocaleString()} generations / month
+          {label} · {status.limit.toLocaleString()} generations / month
+          {status.plan === "lifetime" && " · no renewals"}
         </p>
         <Link
           href="/api/billing/portal"

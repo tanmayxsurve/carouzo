@@ -4,12 +4,19 @@ import { useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@clerk/nextjs";
 import { Loader2 } from "lucide-react";
+import type { PaidPlan } from "@/lib/server/dodo";
 
 /**
- * "Go Pro" button. When signed in it creates a Dodo checkout session and
- * redirects; when signed out it sends the visitor to sign-in.
+ * "Buy this plan" button. When signed in it creates a Dodo checkout session
+ * and redirects; when signed out it sends the visitor to sign-in.
  */
-export function UpgradeButton({ plan }: { plan: "pro" }) {
+export function UpgradeButton({
+  plan,
+  label,
+}: {
+  plan: PaidPlan;
+  label: string;
+}) {
   const { isLoaded, isSignedIn } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +68,7 @@ export function UpgradeButton({ plan }: { plan: "pro" }) {
         className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0E1014] px-4 text-[13.5px] font-bold text-white transition hover:bg-[#232730] disabled:opacity-50"
       >
         {loading && <Loader2 size={15} className="animate-spin" />}
-        {loading ? "Opening checkout…" : "Upgrade to Pro"}
+        {loading ? "Opening checkout…" : label}
       </button>
       {error && (
         <p className="mt-2 text-[12px] leading-snug text-red-500">{error}</p>

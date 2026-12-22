@@ -1,22 +1,30 @@
 import { NextResponse } from "next/server";
 import { currentUser } from "@clerk/nextjs/server";
-import { dodoClient, dodoConfigured, proProductId, siteUrl } from "@/lib/server/dodo";
+import {
+  PAID_PLANS,
+  dodoClient,
+  dodoConfigured,
+  planProductId,
+  siteUrl,
+  type PaidPlan,
+} from "@/lib/server/dodo";
 import {
   getCustomerForUser,
   recordBillingSession,
   saveCustomerMapping,
 } from "@/lib/server/data";
-import { apiError, requireUserAndDb } from "@/lib/server/http";
+import { apiError, readJsonBody, requireUserAndDb } from "@/lib/server/http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * Creates a Dodo Payments checkout session for the Pro subscription and
- * returns the hosted checkout URL. Only reachable when Clerk is configured
- * (requireUserAndDb refuses in anonymous mode).
+ * Creates a Dodo Payments checkout session for the requested plan
+ * (monthly / yearly / lifetime) and returns the hosted checkout URL.
+ * Only reachable when Clerk is configured (requireUserAndDb refuses in
+ * anonymous mode).
  */
-export async function POST() {
+export async function POST(req: Request) {
   const auth = await requireUserAndDb();
   if (!auth.ok) return auth.response;
   if (!dodoConfigured()) {
@@ -27,9 +35,25 @@ export async function POST() {
     );
   }
 
+  const body = await readJsonBody(req, 10_000);
+  if (!body.ok) return body.response;
+  const plan = (body.data as { plan?: unknown })?.plan;
+  if (typeof plan !== "string" || !PAID_PLANS.includes(plan as PaidPlan)) {
+    return apiError(400, "bad_request", "Unknown plan.");
+  }
+  const productId = planProductId(plan as PaidPlan);
+  if (!productId) {
+    return apiError(
+      503,
+      "not_configured",
+      `The ${plan} plan isn't configured yet.`
+    );
+  }
+
   const user = await currentUser();
-  const email = user?.emailAddresses.find((e) => e.id === user.primaryEmailAddressId)?.emailAddress
-    ?? user?.emailAddresses[0]?.emailAddress;
+  const email =
+    user?.emailAddresses.find((e) => e.id === user.primaryEmailAddressId)
+      ?.emailAddress ?? user?.emailAddresses[0]?.emailAddress;
   if (!email) {
     return apiError(400, "bad_request", "Your account has no email address to bill.");
   }
@@ -57,9 +81,12 @@ export async function POST() {
     }
 
     const session = await client.checkoutSessions.create({
-      product_cart: [{ product_id: proProductId(), quantity: 1 }],
+      product_cart: [{ product_id: productId, quantity: 1 }],
       customer: { customer_id: customerId },
-      metadata: { carouzo_user_id: auth.userId },
+      metadata: {
+        carouzo_user_id: auth.userId,
+        carouzo_plan: plan,
+      },
       return_url: `${siteUrl()}/pricing?paid=1`,
       cancel_url: `${siteUrl()}/pricing`,
       feature_flags: { allow_discount_code: false },
@@ -69,7 +96,7 @@ export async function POST() {
       await recordBillingSession(auth.db, {
         sessionId: session.session_id,
         userId: auth.userId,
-        productId: proProductId(),
+        productId,
       });
     }
     if (!session.checkout_url) {

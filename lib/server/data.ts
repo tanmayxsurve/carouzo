@@ -256,7 +256,7 @@ export async function cleanupOrphanedAssets(
 // ---------------------------------------------------------------------------
 
 export type PlanInfo = {
-  plan: "free" | "pro";
+  plan: "free" | "monthly" | "yearly" | "lifetime";
   status: string; // Dodo subscription status or "none"
   limit: number;
   periodEnd: number | null;
@@ -288,11 +288,22 @@ export async function getUserPlan(
       subscriptionActive: false,
     };
   }
+
+  // Lifetime grants never expire — no period end required to stay active.
+  const plan =
+    row.plan === "monthly" ||
+    row.plan === "yearly" ||
+    row.plan === "lifetime"
+      ? row.plan
+      : "monthly"; // legacy "pro" rows map to monthly
   const active =
     (row.status === "active" || row.status === "past_due") &&
-    (!row.current_period_end || row.current_period_end > Date.now());
+    (plan === "lifetime" ||
+      !row.current_period_end ||
+      row.current_period_end > Date.now());
+
   return {
-    plan: active ? "pro" : "free",
+    plan: active ? plan : "free",
     status: row.status,
     limit: parseLimit(
       active ? process.env.PRO_MONTHLY_GENERATIONS : process.env.FREE_MONTHLY_GENERATIONS,
@@ -307,7 +318,7 @@ export async function upsertSubscription(
   db: D1Database,
   userId: string,
   fields: {
-    plan: "free" | "pro";
+    plan: "free" | "monthly" | "yearly" | "lifetime";
     status: string;
     dodoCustomerId: string | null;
     dodoSubscriptionId: string | null;

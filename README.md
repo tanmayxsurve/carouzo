@@ -50,8 +50,10 @@ Open http://localhost:3000. The app works without any keys: use **"Or start from
 | `DODO_PAYMENTS_API_KEY` | For billing | Dodo Payments API key (Developer → API Keys). |
 | `DODO_PAYMENTS_WEBHOOK_KEY` | For billing | Dodo Payments webhook secret (Developer → Webhooks). |
 | `DODO_PAYMENTS_ENVIRONMENT` | No | `test_mode` or `live_mode` (default `test_mode`). |
-| `DODO_PAYMENTS_PRO_PRODUCT_ID` | For billing | The Pro subscription product id (`pdt_…`) created in the Dodo dashboard. |
-| `DODO_PAYMENTS_PRO_PRICE_TEXT` | No | Display price on the pricing page (default `$8/month`). |
+| `DODO_MONTHLY_PRODUCT_ID` | For monthly billing | Subscription product id (`pdt_…`) — $5/month. |
+| `DODO_YEARLY_PRODUCT_ID` | For yearly billing | Subscription product id (`pdt_…`) — $49/year. |
+| `DODO_LIFETIME_PRODUCT_ID` | For lifetime billing | One-time payment product id (`pdt_…`) — $99. |
+| `DODO_MONTHLY_PRICE_TEXT` / `DODO_YEARLY_PRICE_TEXT` / `DODO_LIFETIME_PRICE_TEXT` | No | Display prices on the pricing page (defaults `$5/month`, `$49/year`, `$99 one-time`). |
 | `PRO_MONTHLY_GENERATIONS` | No | Monthly AI generation limit for Pro subscribers (default `2000`). |
 
 Without `GEMINI_API_KEY` the generate endpoint returns a friendly "not configured" message. Without `UNSPLASH_ACCESS_KEY` the stock search shows a hint and uploads still work.
