@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Loader2, Link2, Plus, Sparkles, Trash2 } from "lucide-react";
 import { GenerateForm } from "./GenerateForm";
+import { DeleteDeckDialog } from "./DeleteDeckDialog";
 import { SlideCanvas } from "@/components/slides/SlideCanvas";
 import { useAppConfig } from "@/components/AppConfig";
 import { useDeckStore } from "@/lib/store";
@@ -27,23 +28,11 @@ function timeAgo(ts: number): string {
   });
 }
 
-function DeckCard({ deck }: { deck: Deck }) {
+function DeckCard({ deck, onDelete }: { deck: Deck; onDelete: (deck: Deck) => void }) {
   const router = useRouter();
-  const [confirming, setConfirming] = useState(false);
   const cover = deck.slides[0];
   const template = TEMPLATES.find((t) => t.id === deck.templateId);
   const palette = PALETTES.find((p) => p.id === deck.paletteId);
-
-  const askDelete = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!confirming) {
-      setConfirming(true);
-      setTimeout(() => setConfirming(false), 3000);
-      return;
-    }
-    // Second click — really delete. CloudBridge syncs the DELETE to D1/R2.
-    useDeckStore.getState().removeDeck(deck.id);
-  };
 
   return (
     <button
@@ -86,23 +75,17 @@ function DeckCard({ deck }: { deck: Deck }) {
         </div>
         <button
           type="button"
-          title={confirming ? "Click again to delete" : "Delete carousel"}
-          aria-label={confirming ? "Confirm delete" : "Delete carousel"}
-          onClick={askDelete}
-          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition ${
-            confirming
-              ? "bg-red-600 text-white"
-              : "text-app-faint opacity-0 hover:bg-red-500/10 hover:text-red-500 group-hover:opacity-100"
-          }`}
+          title="Delete carousel"
+          aria-label={`Delete ${deck.title || "untitled carousel"}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete(deck);
+          }}
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-app-faint opacity-0 transition hover:bg-red-500/10 hover:text-red-500 group-hover:opacity-100"
         >
           <Trash2 size={14} />
         </button>
       </div>
-      {confirming && (
-        <span className="absolute bottom-14 right-3 rounded-md bg-red-600 px-2 py-0.5 text-[10px] font-semibold text-white">
-          Click trash to delete
-        </span>
-      )}
     </button>
   );
 }
@@ -119,6 +102,7 @@ export function EditorHome() {
   // Object.values() in the selector would create a new array every render
   // and loop forever.
   const decksRecord = useDeckStore((s) => s.decks);
+  const [deleteTarget, setDeleteTarget] = useState<Deck | null>(null);
 
   if (!authEnabled) {
     return <GenerateForm />;
@@ -182,10 +166,22 @@ export function EditorHome() {
         ) : (
           <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             {sorted.map((d) => (
-              <DeckCard key={d.id} deck={d} />
+              <DeckCard key={d.id} deck={d} onDelete={setDeleteTarget} />
             ))}
           </div>
         )}
+
+        <DeleteDeckDialog
+          deck={deleteTarget}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={() => {
+            if (deleteTarget) {
+              // CloudBridge syncs the DELETE to D1/R2 automatically.
+              useDeckStore.getState().removeDeck(deleteTarget.id);
+            }
+            setDeleteTarget(null);
+          }}
+        />
       </main>
     </div>
   );
