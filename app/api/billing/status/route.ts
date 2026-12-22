@@ -1,31 +1,19 @@
 import { NextResponse } from "next/server";
-import {
-  getMonthlyGenerations,
-  getUserPlan,
-} from "@/lib/server/data";
+import { getPlanStatus } from "@/lib/server/data";
 import { requireUserAndDb } from "@/lib/server/http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * The signed-in user's plan + quota usage — powers the workspace plan bar
- * (free vs pro, generations used this month). Cloud mode only.
+ * The signed-in user's plan + AI-credit usage — powers the workspace plan bar,
+ * header credit badge and AI panel. Cloud mode only.
  */
 export async function GET() {
   const auth = await requireUserAndDb();
   if (!auth.ok) return auth.response;
   try {
-    const plan = await getUserPlan(auth.db, auth.userId);
-    const used = await getMonthlyGenerations(auth.db, auth.userId);
-    return NextResponse.json({
-      plan: plan.plan,
-      status: plan.status,
-      limit: plan.limit,
-      used,
-      subscriptionActive: plan.subscriptionActive,
-      periodEnd: plan.periodEnd,
-    });
+    return NextResponse.json(await getPlanStatus(auth.db, auth.userId));
   } catch (err) {
     console.error("Billing status failed:", err);
     return NextResponse.json(

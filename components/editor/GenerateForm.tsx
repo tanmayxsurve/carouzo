@@ -11,6 +11,8 @@ import { useAppConfig } from "@/components/AppConfig";
 import { SlideCanvas } from "@/components/slides/SlideCanvas";
 import { useDeckStore } from "@/lib/store";
 import { saveDeckCloud } from "@/lib/upload";
+import { PLAN_LABELS, type PlanStatus } from "@/lib/plan";
+import { useLivePlanStatus, usePlanStore } from "@/lib/plan-store";
 import {
   PLATFORMS,
   type Platform,
@@ -37,6 +39,12 @@ const LOADING_LINES = [
 export function GenerateForm() {
   const router = useRouter();
   const { authEnabled } = useAppConfig();
+  const { status: planStatus, failed: planFailed } = useLivePlanStatus();
+  const applyUsage = usePlanStore((s) => s.applyUsage);
+  const refreshPlan = usePlanStore((s) => s.refresh);
+  const outOfCredits = Boolean(
+    authEnabled && planStatus && planStatus.remaining <= 0
+  );
   const hydrated = useDeckStore((s) => s.hydrated);
   const defaultBrand = useDeckStore((s) => s.defaultBrand);
   const putDeck = useDeckStore((s) => s.putDeck);
@@ -133,6 +141,7 @@ export function GenerateForm() {
   const canSubmit =
     hydrated &&
     !loading &&
+    !outOfCredits &&
     (mode === "topic"
       ? topic.trim().length >= 3
       : mode === "text"
@@ -158,12 +167,15 @@ export function GenerateForm() {
           templateId,
         }),
       });
-      let data: (GenerateResponse & { message?: string }) | { message?: string };
+      let data:
+        | (GenerateResponse & { message?: string })
+        | { message?: string; usage?: PlanStatus };
       try {
         data = await res.json();
       } catch {
         throw new Error("Unexpected response from the server.");
       }
+      if (data.usage) applyUsage(data.usage);
       if (!res.ok) {
         setError(
           (data as { message?: string }).message ??
@@ -172,6 +184,7 @@ export function GenerateForm() {
         return;
       }
       const ok = data as GenerateResponse;
+      if (!ok.usage) void refreshPlan();
       const deck = deckFromGenerated(ok.title, ok.slides as Slide[], {
         platform,
         templateId,
@@ -538,6 +551,32 @@ export function GenerateForm() {
             <div className="mt-5 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-[12.5px] leading-relaxed text-red-500">
               {error}
             </div>
+          )}
+
+          {authEnabled && planStatus && !planFailed && (
+            <p className="mt-4 text-center text-[12px] leading-relaxed text-app-muted">
+              {outOfCredits ? (
+                <>
+                  You&apos;ve used all{" "}
+                  {planStatus.limit.toLocaleString()} AI credits this month.{" "}
+                  <Link
+                    href="/pricing"
+                    className="font-semibold text-app-text underline underline-offset-2"
+                  >
+                    Upgrade for more
+                  </Link>{" "}
+                  or wait until the 1st.
+                </>
+              ) : (
+                <>
+                  <span className="font-semibold text-app-text">
+                    {planStatus.remaining.toLocaleString()} of{" "}
+                    {planStatus.limit.toLocaleString()} AI credits left
+                  </span>{" "}
+                  · generating uses 1 credit · {PLAN_LABELS[planStatus.plan]}
+                </>
+              )}
+            </p>
           )}
 
           <button

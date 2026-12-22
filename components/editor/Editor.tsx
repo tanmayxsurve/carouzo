@@ -20,6 +20,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { AuthUserButton } from "@/components/AuthControls";
 import { useAppConfig } from "@/components/AppConfig";
 import { useDeckStore } from "@/lib/store";
+import { CreditBadge } from "./CreditBadge";
 import { SharePanel } from "./SharePanel";
 import {
   ASPECTS,
@@ -283,6 +284,7 @@ export function Editor({ deckId }: { deckId: string }) {
         </div>
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          <CreditBadge className="hidden md:inline-flex" />
           <ThemeToggle className="border-transparent bg-transparent" />
           <SharePanel
             deckId={deck.id}

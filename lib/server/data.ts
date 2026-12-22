@@ -1,5 +1,6 @@
 import type { D1Database, R2Bucket } from "@cloudflare/workers-types";
 import { DEFAULT_BRAND, type Brand, type Deck } from "../deck";
+import type { PlanStatus } from "@/lib/plan";
 
 type DeckRow = { data: string };
 type SettingsRow = { default_brand: string };
@@ -262,6 +263,16 @@ export type PlanInfo = {
   periodEnd: number | null;
   subscriptionActive: boolean;
 };
+
+/** Plan + monthly AI-credit usage (used/remaining), for UI and AI endpoints. */
+export async function getPlanStatus(
+  db: D1Database,
+  userId: string
+): Promise<PlanStatus> {
+  const plan = await getUserPlan(db, userId);
+  const used = await getMonthlyGenerations(db, userId);
+  return { ...plan, used, remaining: Math.max(0, plan.limit - used) };
+}
 
 function parseLimit(raw: string | undefined, fallback: number): number {
   const n = Number(raw);

@@ -14,6 +14,7 @@ import {
   getUserPlan,
   incrementMonthlyGenerations,
 } from "@/lib/server/data";
+import type { PlanStatus } from "@/lib/plan";
 import { apiError, readJsonBody, requireUserAndDb } from "@/lib/server/http";
 import { rewriteRequestSchema } from "@/lib/server/validation";
 import { clientIp, rateLimited } from "@/lib/server/rate-limit";
@@ -182,10 +183,14 @@ export async function POST(req: Request) {
   const plan = await getUserPlan(auth.db, auth.userId);
   const used = await getMonthlyGenerations(auth.db, auth.userId);
   if (used >= plan.limit) {
-    return apiError(
-      429,
-      "quota_exceeded",
-      `You've reached this month's limit of ${plan.limit} AI carousels. It resets on the 1st.`
+    const usage: PlanStatus = { ...plan, used, remaining: 0 };
+    return NextResponse.json(
+      {
+        error: "quota_exceeded",
+        message: `You've reached this month's limit of ${plan.limit} AI carousels. It resets on the 1st.`,
+        usage,
+      },
+      { status: 429 }
     );
   }
 
@@ -312,11 +317,18 @@ export async function POST(req: Request) {
     responsePayload = { slides: merged };
   }
 
+  let usage: PlanStatus | undefined;
   try {
     await incrementMonthlyGenerations(auth.db, auth.userId);
+    const nextUsed = used + 1;
+    usage = {
+      ...plan,
+      used: nextUsed,
+      remaining: Math.max(0, plan.limit - nextUsed),
+    };
   } catch (err) {
     console.error("Usage increment failed:", err);
   }
 
-  return NextResponse.json(responsePayload);
+  return NextResponse.json(usage ? { ...responsePayload, usage } : responsePayload);
 }

@@ -1,51 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { ArrowRight, Loader2 } from "lucide-react";
-import { useAppConfig } from "@/components/AppConfig";
+import { PLAN_LABELS } from "@/lib/plan";
+import { useLivePlanStatus } from "@/lib/plan-store";
 
-type PlanStatus = {
-  plan: "free" | "monthly" | "yearly" | "lifetime";
-  status: string;
-  limit: number;
-  used: number;
-  subscriptionActive: boolean;
-  periodEnd: number | null;
-};
-
-const PAID_LABELS: Record<string, string> = {
-  monthly: "Monthly plan",
-  yearly: "Yearly plan",
-  lifetime: "Lifetime plan",
-  pro: "Pro plan",
-};
-
-/** Small plan/quota strip at the top of the workspace. */
+/** Plan + live AI-credit strip at the top of the workspace. */
 export function PlanBar() {
-  const { authEnabled } = useAppConfig();
-  const [status, setStatus] = useState<PlanStatus | null>(null);
-  const [failed, setFailed] = useState(false);
+  const { status, failed } = useLivePlanStatus();
 
-  useEffect(() => {
-    if (!authEnabled) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch("/api/billing/status", { cache: "no-store" });
-        if (!res.ok) throw new Error();
-        const data = (await res.json()) as PlanStatus;
-        if (!cancelled) setStatus(data);
-      } catch {
-        if (!cancelled) setFailed(true);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [authEnabled]);
-
-  if (!authEnabled || failed) return null;
+  if (failed) return null;
 
   if (!status) {
     return (
@@ -56,53 +20,68 @@ export function PlanBar() {
     );
   }
 
-  if (status.subscriptionActive) {
-    const label = PAID_LABELS[status.plan] ?? "Paid plan";
-    return (
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#D7FF3F]/50 bg-app-panel px-4 py-3">
-        <p className="text-[12.5px] font-semibold text-app-text">
-          <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#D7FF3F]" />
-          {label} · {status.limit.toLocaleString()} generations / month
-          {status.plan === "lifetime" && " · no renewals"}
-        </p>
-        <Link
-          href="/api/billing/portal"
-          className="text-[12px] font-semibold text-app-muted transition hover:text-app-text"
-        >
-          Manage subscription →
-        </Link>
-      </div>
-    );
-  }
-
-  const used = Math.min(status.used, status.limit);
-  const pct = status.limit > 0 ? Math.round((used / status.limit) * 100) : 0;
+  const pctRemaining =
+    status.limit > 0
+      ? Math.max(0, Math.min(100, Math.round((status.remaining / status.limit) * 100)))
+      : 0;
+  const low =
+    status.remaining === 0 ||
+    status.remaining <= Math.max(1, Math.ceil(status.limit * 0.1));
+  const isPaid = status.subscriptionActive;
 
   return (
-    <div className="mt-6 rounded-2xl border border-app-border bg-app-panel px-4 py-3.5">
+    <div
+      className={`mt-6 rounded-2xl border bg-app-panel px-4 py-3.5 ${
+        isPaid ? "border-[#D7FF3F]/50" : "border-app-border"
+      }`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[12.5px] font-semibold text-app-text">
-          Free plan ·{" "}
-          <span className={pct >= 80 ? "text-red-500" : "text-app-muted"}>
-            {used.toLocaleString()} of {status.limit.toLocaleString()} AI
-            carousels used this month
+          <span
+            className={`mr-1.5 inline-block h-2 w-2 rounded-full ${
+              isPaid ? "bg-[#D7FF3F]" : "bg-app-faint"
+            }`}
+          />
+          {PLAN_LABELS[status.plan]} ·{" "}
+          <span className={low ? "text-red-500" : "text-app-muted"}>
+            {status.remaining.toLocaleString()} of {status.limit.toLocaleString()}{" "}
+            AI credits left this month
           </span>
+          {status.plan === "lifetime" && (
+            <span className="text-app-muted"> · no renewals</span>
+          )}
         </p>
-        <Link
-          href="/pricing"
-          className="inline-flex items-center gap-1 rounded-lg bg-[#D7FF3F] px-3 py-1.5 text-[12px] font-bold text-[#0E1014] transition hover:bg-[#E4FF7A]"
-        >
-          Upgrade <ArrowRight size={12} />
-        </Link>
+        {isPaid ? (
+          <Link
+            href="/api/billing/portal"
+            className="text-[12px] font-semibold text-app-muted transition hover:text-app-text"
+          >
+            Manage subscription →
+          </Link>
+        ) : (
+          <Link
+            href="/pricing"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#D7FF3F] px-3 py-1.5 text-[12px] font-bold text-[#0E1014] transition hover:bg-[#E4FF7A]"
+          >
+            Upgrade <ArrowRight size={12} />
+          </Link>
+        )}
       </div>
       <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-app-soft">
         <div
           className={`h-full rounded-full transition-all ${
-            pct >= 80 ? "bg-red-500" : "bg-[#D7FF3F]"
+            low ? "bg-red-500" : "bg-[#D7FF3F]"
           }`}
-          style={{ width: `${Math.max(pct, 3)}%` }}
+          style={{ width: `${status.remaining === 0 ? 0 : Math.max(pctRemaining, 3)}%` }}
         />
       </div>
+      <p className="mt-1.5 text-[11px] text-app-faint">
+        {status.remaining === 0
+          ? isPaid
+            ? "You've used all AI credits for this month."
+            : "You've used all AI credits for this month — resets on the 1st, or upgrade for more."
+          : `${status.used.toLocaleString()} used this month — credits reset on the 1st.`}
+      </p>
     </div>
   );
 }

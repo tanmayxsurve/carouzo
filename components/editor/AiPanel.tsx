@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Loader2, Sparkles, Wand2 } from "lucide-react";
 import { useAppConfig } from "@/components/AppConfig";
+import { PLAN_LABELS, type PlanStatus } from "@/lib/plan";
+import { useLivePlanStatus, usePlanStore } from "@/lib/plan-store";
 import type { Deck, Slide } from "@/lib/deck";
 
 const PRESETS = [
@@ -31,11 +34,16 @@ export function AiPanel({
   onPatchSlides: (slides: Slide[], title?: string) => void;
 }) {
   const { authEnabled } = useAppConfig();
+  const { status, failed } = useLivePlanStatus();
+  const applyUsage = usePlanStore((s) => s.applyUsage);
+  const refresh = usePlanStore((s) => s.refresh);
   const [target, setTarget] = useState<"slide" | "deck">("slide");
   const [instruction, setInstruction] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(0);
+  const outOfCredits = Boolean(status && status.remaining <= 0);
+  const creditsLoading = authEnabled && !status && !failed;
 
   if (!authEnabled) return null;
 
@@ -63,12 +71,15 @@ export function AiPanel({
         slides?: Slide[];
         title?: string;
         message?: string;
+        usage?: PlanStatus;
       };
+      if (data.usage) applyUsage(data.usage);
       if (!res.ok || !Array.isArray(data.slides)) {
         throw new Error(data.message ?? "The AI couldn't rewrite that. Try again.");
       }
       onPatchSlides(data.slides, typeof data.title === "string" ? data.title : undefined);
       setDone((n) => n + 1);
+      if (!data.usage) void refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
@@ -163,12 +174,16 @@ export function AiPanel({
 
       <button
         type="button"
-        disabled={loading || instruction.trim().length < 2}
+        disabled={loading || instruction.trim().length < 2 || outOfCredits}
         onClick={run}
         className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#D7FF3F] px-4 text-[13px] font-bold text-[#0E1014] transition hover:bg-[#E4FF7A] disabled:opacity-50"
       >
         {loading ? <Loader2 size={15} className="animate-spin" /> : <Wand2 size={15} />}
-        {loading ? "Rewriting…" : `Rewrite ${target === "slide" ? "this slide" : "all slides"}`}
+        {loading
+          ? "Rewriting…"
+          : outOfCredits
+            ? "No AI credits left"
+            : `Rewrite ${target === "slide" ? "this slide" : "all slides"}`}
       </button>
 
       {error && (
@@ -182,9 +197,43 @@ export function AiPanel({
           Done — edits are applied to the canvas and saved automatically.
         </p>
       )}
-      <p className="text-[11px] leading-snug text-app-faint">
-        Uses 1 of your monthly AI credits per rewrite.
-      </p>
+      {creditsLoading ? (
+        <p className="text-[11px] leading-snug text-app-faint">
+          Checking AI credits…
+        </p>
+      ) : status && !failed ? (
+        outOfCredits ? (
+          <p className="rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-[12px] leading-snug text-red-500">
+            You&apos;ve used all {status.limit.toLocaleString()} AI credits for
+            this month.{" "}
+            <Link
+              href="/pricing"
+              className="font-semibold underline underline-offset-2"
+            >
+              Upgrade for more
+            </Link>{" "}
+            or wait until it resets on the 1st.
+          </p>
+        ) : (
+          <p className="text-[11px] leading-snug text-app-faint">
+            <span
+              className={
+                status.remaining <= Math.max(1, Math.ceil(status.limit * 0.1))
+                  ? "font-semibold text-red-500"
+                  : "font-semibold text-app-muted"
+              }
+            >
+              {status.remaining.toLocaleString()} of{" "}
+              {status.limit.toLocaleString()} AI credits left
+            </span>{" "}
+            · each rewrite uses 1 credit · {PLAN_LABELS[status.plan]}
+          </p>
+        )
+      ) : (
+        <p className="text-[11px] leading-snug text-app-faint">
+          Uses 1 of your monthly AI credits per rewrite.
+        </p>
+      )}
     </div>
   );
 }

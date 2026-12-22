@@ -236,6 +236,8 @@ export type GenerateResponse = {
   templateId: TemplateId;
   slides: Slide[];
   imagesSkipped?: boolean;
+  /** Authoritative credit snapshot after this generation (cloud mode). */
+  usage?: import("./plan").PlanStatus;
 };
 
 /** Cleans up AI output and turns it into editor-ready slides. */
