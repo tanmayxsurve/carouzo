@@ -5,29 +5,31 @@ import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import {
   ManageSubscriptionLink,
+  TopupButton,
   UpgradeButton,
 } from "@/components/billing/UpgradeButton";
-import { clerkConfigured } from "@/lib/server/auth";
+import { clerkConfigured, getCurrentUserId } from "@/lib/server/auth";
 import {
   dodoConfigured,
   dodoEnvironment,
   lifetimePriceText,
   monthlyPriceText,
+  topupProductId,
   yearlyPriceText,
   type PaidPlan,
 } from "@/lib/server/dodo";
-import { getSubscriptionForUser } from "@/lib/server/data";
+import { getPlanStatus } from "@/lib/server/data";
 import { getBindings } from "@/lib/server/cloudflare";
-import { auth } from "@clerk/nextjs/server";
+import { PLAN_LABELS, TOPUP_PACKS, type PlanStatus, type TopupPack } from "@/lib/plan";
 
 export const metadata: Metadata = {
   title: "Pricing — Carouzo",
   description:
-    "Free AI carousel maker with affordable paid plans. Pick Monthly, Yearly or Lifetime — every plan unlocks the full editor and watermark-free export.",
+    "Free AI carousel maker with affordable paid plans. Pick Monthly, Yearly or Lifetime — every plan unlocks the full editor and watermark-free export. Top up extra AI credits anytime.",
 };
 
 const FREE_FEATURES = [
-  "30 AI carousels / month",
+  "30 AI credits / month",
   "All 7 templates & 8 palettes",
   "Brand kit (name, handle, logo)",
   "PNG zip & PDF export",
@@ -36,7 +38,7 @@ const FREE_FEATURES = [
 
 const PAID_FEATURES = [
   "Everything in Free",
-  "2,000 AI carousels / month",
+  "2,000 AI credits / month",
   "Priority generation speed",
   "Early access to new templates",
   "Supports independent creators",
@@ -56,26 +58,25 @@ export default async function PricingPage() {
   const authEnabled = clerkConfigured();
   const billingConfigured = dodoConfigured();
 
-  let planRow: Awaited<ReturnType<typeof getSubscriptionForUser>> | null = null;
-  if (authEnabled) {
+  let planStatus: PlanStatus | null = null;
+  const userId = authEnabled ? await getCurrentUserId() : null;
+  if (userId) {
     try {
-      const { userId } = await auth();
       const { DB } = await getBindings();
-      if (userId && DB) planRow = await getSubscriptionForUser(DB, userId);
+      if (DB) planStatus = await getPlanStatus(DB, userId);
     } catch {
-      // Not signed in or bindings unavailable — treat as free.
+      // Bindings unavailable — treat as free.
     }
   }
-  const activeStatus =
-    planRow?.status === "active" || planRow?.status === "past_due";
   const currentPlan: PaidPlan | null =
-    activeStatus && planRow
-      ? planRow.plan === "monthly" ||
-        planRow.plan === "yearly" ||
-        planRow.plan === "lifetime"
-        ? planRow.plan
-        : "monthly" // legacy pro rows map to monthly
+    planStatus?.subscriptionActive && planStatus.plan !== "free"
+      ? planStatus.plan
       : null;
+  const recurringCurrent: "monthly" | "yearly" | null =
+    currentPlan === "monthly" || currentPlan === "yearly" ? currentPlan : null;
+  const availableTopups: TopupPack[] = TOPUP_PACKS.filter((p) =>
+    Boolean(topupProductId(p.id))
+  );
 
   const plans: PaidCard[] = [
     {
@@ -161,6 +162,11 @@ export default async function PricingPage() {
           {/* Paid plans */}
           {plans.map((p) => {
             const isCurrent = currentPlan === p.plan;
+            const isLifetime = p.plan === "lifetime";
+            const includedInLifetime = currentPlan === "lifetime" && !isCurrent;
+            const lockedRecurring =
+              recurringCurrent !== null && !isCurrent && !isLifetime;
+            const isLifetimeUpgrade = isLifetime && recurringCurrent !== null;
             return (
               <div
                 key={p.plan}
@@ -199,9 +205,41 @@ export default async function PricingPage() {
                 </ul>
                 <div className="mt-7 space-y-2">
                   {isCurrent ? (
-                    <ManageSubscriptionLink />
+                    isLifetime ? (
+                      <div className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-[#D7FF3F]/50 bg-[#D7FF3F]/10 px-4 text-[13px] font-semibold text-app-text">
+                        <Check size={15} className="text-[#D7FF3F]" />
+                        Current plan — yours forever
+                      </div>
+                    ) : (
+                      <ManageSubscriptionLink />
+                    )
+                  ) : includedInLifetime ? (
+                    <div className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-app-border px-4 text-[13px] font-medium text-app-faint">
+                      Included with Lifetime
+                    </div>
+                  ) : lockedRecurring ? (
+                    <div className="space-y-1.5">
+                      <div className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-app-border px-4 text-[13px] font-medium text-app-faint">
+                        {PLAN_LABELS[recurringCurrent].replace(" plan", "")} active
+                      </div>
+                      <p className="text-center text-[11.5px] leading-snug text-app-faint">
+                        Manage billing to change recurring plans.
+                      </p>
+                    </div>
                   ) : billingConfigured && authEnabled ? (
-                    <UpgradeButton plan={p.plan} label={`Get ${p.name}`} />
+                    <>
+                      <UpgradeButton
+                        plan={p.plan}
+                        label={isLifetimeUpgrade ? "Upgrade to Lifetime" : `Get ${p.name}`}
+                      />
+                      {isLifetimeUpgrade && recurringCurrent && (
+                        <p className="text-center text-[11.5px] leading-snug text-app-muted">
+                          Cancels your {PLAN_LABELS[recurringCurrent]} so
+                          you&apos;re not billed again — you keep Lifetime
+                          forever.
+                        </p>
+                      )}
+                    </>
                   ) : (
                     <div>
                       <Link
@@ -224,6 +262,58 @@ export default async function PricingPage() {
           })}
         </div>
 
+        {billingConfigured && availableTopups.length > 0 && (
+          <section id="topups" className="mt-16 scroll-mt-24">
+            <div className="text-center">
+              <h2 className="font-display text-2xl font-extrabold tracking-tight text-app-text">
+                Need more AI credits?
+              </h2>
+              <p className="mx-auto mt-2 max-w-xl text-[13.5px] leading-relaxed text-app-muted">
+                Top up when you run out before your monthly credits reset.
+                Top-up credits stack on top of your plan, never expire, and are
+                used after your monthly credits.
+              </p>
+              {planStatus && planStatus.topupCredits > 0 && (
+                <p className="mx-auto mt-4 w-fit rounded-full border border-app-border bg-app-soft px-3.5 py-1.5 text-[12px] font-semibold text-app-text">
+                  Your top-up balance:{" "}
+                  {planStatus.topupCredits.toLocaleString()} credits
+                </p>
+              )}
+            </div>
+            <div className="mt-8 grid gap-4 sm:grid-cols-3">
+              {availableTopups.map((p) => (
+                <div
+                  key={p.id}
+                  className="flex flex-col rounded-2xl border border-app-border bg-app-panel p-5"
+                >
+                  <p className="text-[11.5px] font-semibold uppercase tracking-[0.13em] text-app-muted">
+                    {p.name}
+                  </p>
+                  <p className="mt-2 font-display text-[30px] font-extrabold leading-tight text-app-text">
+                    {p.credits.toLocaleString()}{" "}
+                    <span className="text-[13px] font-semibold text-app-muted">
+                      AI credits
+                    </span>
+                  </p>
+                  <p className="mt-1 text-[12.5px] text-app-muted">{p.sub}</p>
+                  <p className="mt-4 font-display text-xl font-bold text-app-text">
+                    {p.price}{" "}
+                    <span className="text-[12px] font-medium text-app-faint">
+                      one-time
+                    </span>
+                  </p>
+                  <div className="mt-5">
+                    <TopupButton pack={p.id} label="Top up" />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="mt-4 text-center text-[11.5px] text-app-faint">
+              Top-up credits never expire · no subscription required.
+            </p>
+          </section>
+        )}
+
         {billingConfigured && dodoEnvironment() === "test_mode" && (
           <p className="mx-auto mt-10 w-fit rounded-full border border-app-border bg-app-soft px-3.5 py-1.5 text-center text-[11.5px] font-semibold text-app-muted">
             Test mode — payments are simulated, no real charges.
@@ -232,7 +322,7 @@ export default async function PricingPage() {
         <p className="mt-12 text-center text-[12.5px] text-app-muted">
           {currentPlan
             ? `You're on the ${currentPlan} plan. `
-            : "Free forever, cancel anytime."}
+            : "Free forever, cancel anytime. "}
           Prices in USD via Dodo Payments (Merchant of Record) — local taxes &amp;
           VAT handled for you. Lifetime pays once, never expires.
         </p>

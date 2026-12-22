@@ -42,7 +42,7 @@ export function AiPanel({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(0);
-  const outOfCredits = Boolean(status && status.remaining <= 0);
+  const outOfCredits = Boolean(status && status.totalRemaining <= 0);
   const creditsLoading = authEnabled && !status && !failed;
 
   if (!authEnabled) return null;
@@ -204,29 +204,40 @@ export function AiPanel({
       ) : status && !failed ? (
         outOfCredits ? (
           <p className="rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-[12px] leading-snug text-red-500">
-            You&apos;ve used all {status.limit.toLocaleString()} AI credits for
-            this month.{" "}
+            You&apos;ve used all your AI credits.{" "}
+            <Link
+              href="/pricing#topups"
+              className="font-semibold underline underline-offset-2"
+            >
+              Top up credits
+            </Link>{" "}
+            or{" "}
             <Link
               href="/pricing"
               className="font-semibold underline underline-offset-2"
             >
-              Upgrade for more
+              upgrade your plan
             </Link>{" "}
-            or wait until it resets on the 1st.
+            to keep going.
           </p>
         ) : (
           <p className="text-[11px] leading-snug text-app-faint">
             <span
               className={
-                status.remaining <= Math.max(1, Math.ceil(status.limit * 0.1))
+                status.totalRemaining <=
+                Math.max(1, Math.ceil(status.limit * 0.1))
                   ? "font-semibold text-red-500"
                   : "font-semibold text-app-muted"
               }
             >
-              {status.remaining.toLocaleString()} of{" "}
-              {status.limit.toLocaleString()} AI credits left
+              {status.totalRemaining.toLocaleString()} AI credits left
             </span>{" "}
-            · each rewrite uses 1 credit · {PLAN_LABELS[status.plan]}
+            ({status.remaining.toLocaleString()} of{" "}
+            {status.limit.toLocaleString()} monthly
+            {status.topupCredits > 0
+              ? ` + ${status.topupCredits.toLocaleString()} top-up`
+              : ""}
+            ) · each rewrite uses 1 credit · {PLAN_LABELS[status.plan]}
           </p>
         )
       ) : (

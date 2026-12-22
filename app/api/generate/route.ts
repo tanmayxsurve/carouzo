@@ -16,12 +16,7 @@ import { getTemplate } from "@/lib/templates";
 import { getCurrentUserId } from "@/lib/server/auth";
 import { fetchArticle } from "@/lib/server/article";
 import { getBindings } from "@/lib/server/cloudflare";
-import {
-  getMonthlyGenerations,
-  getUserPlan,
-  incrementMonthlyGenerations,
-  type PlanInfo,
-} from "@/lib/server/data";
+import { consumeAiCredit, getPlanStatus } from "@/lib/server/data";
 import type { PlanStatus } from "@/lib/plan";
 import { clientIp, rateLimited } from "@/lib/server/rate-limit";
 
@@ -220,34 +215,15 @@ export async function POST(req: Request) {
 
   const { DB } = await getBindings();
   const isAnonymous = userId === "local-dev";
-  const fallbackFreeLimit = (() => {
-    const n = Number(process.env.FREE_MONTHLY_GENERATIONS);
-    return Number.isFinite(n) && n > 0 ? n : 30;
-  })();
-  let planInfo: PlanInfo | null = null;
   if (DB && !isAnonymous) {
     try {
-      planInfo = await getUserPlan(DB, userId);
-    } catch (err) {
-      console.error("Usage plan check failed:", err);
-    }
-  }
-  const monthlyLimit = planInfo ? planInfo.limit : fallbackFreeLimit;
-  let usedBefore = 0;
-  if (DB && !isAnonymous && planInfo) {
-    try {
-      usedBefore = await getMonthlyGenerations(DB, userId);
-      if (usedBefore >= monthlyLimit) {
-        const usage: PlanStatus = {
-          ...planInfo,
-          used: usedBefore,
-          remaining: 0,
-        };
+      const status: PlanStatus = await getPlanStatus(DB, userId);
+      if (status.totalRemaining <= 0) {
         return NextResponse.json(
           {
             error: "quota_exceeded",
-            message: `You've reached this month's limit of ${monthlyLimit} AI carousels. It resets on the 1st.`,
-            usage,
+            message: `You've used all ${status.limit} AI credits for this month and have no top-up credits left. Top up credits or wait until it resets on the 1st.`,
+            usage: status,
           },
           { status: 429 }
         );
@@ -339,15 +315,8 @@ export async function POST(req: Request) {
     };
     if (DB && !isAnonymous) {
       try {
-        await incrementMonthlyGenerations(DB, userId);
-        if (planInfo) {
-          const nextUsed = usedBefore + 1;
-          payload.usage = {
-            ...planInfo,
-            used: nextUsed,
-            remaining: Math.max(0, planInfo.limit - nextUsed),
-          };
-        }
+        const nextStatus = await consumeAiCredit(DB, userId);
+        if (nextStatus) payload.usage = nextStatus;
       } catch (err) {
         console.error("Usage increment failed:", err);
       }

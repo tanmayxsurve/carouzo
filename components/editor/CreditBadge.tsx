@@ -13,15 +13,19 @@ export function CreditBadge({ className = "" }: { className?: string }) {
   const { status, failed } = useLivePlanStatus();
   if (failed) return null;
 
-  const out = Boolean(status && status.remaining <= 0);
+  const out = Boolean(status && status.totalRemaining <= 0);
   const low =
     out ||
     Boolean(
       status &&
-        status.remaining <= Math.max(1, Math.ceil(status.limit * 0.1))
+        status.totalRemaining <= Math.max(1, Math.ceil(status.limit * 0.1))
     );
   const title = status
-    ? `${PLAN_LABELS[status.plan]} · ${status.remaining.toLocaleString()} of ${status.limit.toLocaleString()} AI credits left this month`
+    ? `${PLAN_LABELS[status.plan]} · ${status.totalRemaining.toLocaleString()} AI credits left${
+        status.topupCredits > 0
+          ? ` (${status.remaining.toLocaleString()}/${status.limit.toLocaleString()} monthly + ${status.topupCredits.toLocaleString()} top-up)`
+          : ` (${status.remaining.toLocaleString()} of ${status.limit.toLocaleString()} monthly)`
+      }`
     : "AI credits";
 
   return (
@@ -43,11 +47,13 @@ export function CreditBadge({ className = "" }: { className?: string }) {
       />
       <span>
         {status
-          ? `${status.remaining.toLocaleString()}/${status.limit.toLocaleString()}`
+          ? status.topupCredits > 0
+            ? status.totalRemaining.toLocaleString()
+            : `${status.remaining.toLocaleString()}/${status.limit.toLocaleString()}`
           : "…"}
       </span>
       <span className="hidden text-app-muted xl:inline">
-        {out ? "credits left" : "credits"}
+        {out || (status && status.topupCredits > 0) ? "credits left" : "credits"}
       </span>
     </Link>
   );

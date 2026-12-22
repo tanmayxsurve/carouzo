@@ -133,22 +133,34 @@ per IP, plus the monthly per-user quota (`FREE_MONTHLY_GENERATIONS`, default 30)
 ### Billing (Dodo Payments)
 
 1. **Dodo side** (app.dodopayments.com):
-   - Create **three products**:
+   - Create **three subscription/plan products**:
      - **Monthly** — subscription, $5/month (long subscription period so it renews — see Dodo's "period longer than payment frequency" note)
      - **Yearly** — subscription, $49/year
      - **Lifetime** — **one-time payment** product, $99
+   - Create **three AI credit top-up products** (all **one-time payments**):
+     - **Starter** — $2 for 100 AI credits
+     - **Plus** — $7 for 500 AI credits
+     - **Power** — $15 for 1,500 AI credits
    - Developer → API Keys: copy the API key.
-   - Developer → Webhooks: add `https://your-domain.com/api/billing/webhook` and copy the webhook secret. Subscribe to the `subscription.*` events **and `payment.succeeded`** (Lifetime is a one-time purchase and arrives as a payment event).
+   - Developer → Webhooks: add `https://your-domain.com/api/billing/webhook` and copy the webhook secret. Subscribe to the `subscription.*` events **and `payment.succeeded`** (Lifetime and top-ups are one-time purchases and arrive as payment events).
 2. **Worker secrets/vars** (same pattern as the Clerk keys above, both at build and runtime):
    `DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_WEBHOOK_KEY`, `DODO_PAYMENTS_ENVIRONMENT`
    (`test_mode`/`live_mode`), `DODO_MONTHLY_PRODUCT_ID`, `DODO_YEARLY_PRODUCT_ID`,
-   `DODO_LIFETIME_PRODUCT_ID`, `PRO_MONTHLY_GENERATIONS`.
-3. **Flow**: `/pricing` → "Get Monthly/Yearly/Lifetime" → `POST /api/billing/checkout { plan }`
+   `DODO_LIFETIME_PRODUCT_ID`, `DODO_TOPUP_100_PRODUCT_ID`, `DODO_TOPUP_500_PRODUCT_ID`,
+   `DODO_TOPUP_1500_PRODUCT_ID`, `PRO_MONTHLY_GENERATIONS`.
+3. **Flow**: `/pricing` → "Get Monthly/Yearly/Lifetime" or "Top up" → `POST /api/billing/checkout { plan }` / `{ topup }`
    creates (or reuses) a Dodo customer mapped to the Clerk user, then redirects to hosted
    checkout. Dodo webhooks update the `subscriptions` table (subscription events → monthly/
-   yearly; `payment.succeeded` → lifetime, which never expires). The AI quota then uses the
-   paid limit; `/api/billing/portal` points the user at Dodo's customer portal.
+   yearly; `payment.succeeded` → lifetime, which never expires) and `credit_balances`
+   (top-up `payment.succeeded` → credits added, idempotent per `payment_id`, recorded in
+   `topup_purchases`). Monthly plan credits are consumed first; top-up credits are used
+   after that, never expire and reset-proof. Buying Lifetime while on an active
+   Monthly/Yearly plan immediately upgrades to Lifetime, cancels the old Dodo subscription
+   at period end, and ignores stale subscription events so Lifetime is never downgraded.
+   `/api/billing/portal` points recurring subscribers at Dodo's customer portal.
 4. Billing needs **cloud mode** (Clerk keys) — anonymous mode has no accounts to bill.
+5. **Database migration:** apply `migrations/0004_topups.sql` for top-ups
+   (`npx wrangler d1 execute carouzo-db --remote --file=migrations/0004_topups.sql`).
 
 #### Testing in Dodo test mode, then switching to live
 
@@ -157,8 +169,9 @@ IDs**, so switching means replacing the same five secrets — no code change or
 redeploy needed.
 
 1. In the Dodo dashboard switch the mode toggle to **Test Mode**.
-2. Create the three test products (Monthly subscription $5, Yearly subscription
-   $49, Lifetime one-time $99) and copy their **test** product IDs.
+2. Create the test products (Monthly subscription $5, Yearly subscription
+   $49, Lifetime one-time $99, plus top-up one-time products: 100 credits $2,
+   500 credits $7, 1,500 credits $15) and copy their **test** product IDs.
 3. Create a **test** API key, and a **test** webhook:
    `https://www.carouzo.site/api/billing/webhook` with all `subscription.*`
    events + `payment.succeeded`.
@@ -169,6 +182,9 @@ redeploy needed.
    npx wrangler secret put DODO_MONTHLY_PRODUCT_ID        # test product id
    npx wrangler secret put DODO_YEARLY_PRODUCT_ID         # test product id
    npx wrangler secret put DODO_LIFETIME_PRODUCT_ID       # test product id
+   npx wrangler secret put DODO_TOPUP_100_PRODUCT_ID      # test product id
+   npx wrangler secret put DODO_TOPUP_500_PRODUCT_ID      # test product id
+   npx wrangler secret put DODO_TOPUP_1500_PRODUCT_ID     # test product id
    npx wrangler secret put DODO_PAYMENTS_ENVIRONMENT      # value: test_mode
    ```
    `/pricing` will show a "Test mode — payments are simulated" badge while
@@ -179,10 +195,15 @@ redeploy needed.
      --command "SELECT user_id, plan, status, current_period_end FROM subscriptions"
    ```
 6. **Switch to live:** flip the dashboard to Live Mode, create the live products
-   (same prices), live API key, and live webhook (same URL + events). Update all
-   five secrets above to the live values and set
-   `DODO_PAYMENTS_ENVIRONMENT=live_mode`. The test-mode badge disappears and
-   existing test subscriptions do not carry over.
+   (same prices, including the top-up packs), live API key, and live webhook (same
+   URL + events). Update all product id + billing secrets above to the live values
+   and set `DODO_PAYMENTS_ENVIRONMENT=live_mode`. The test-mode badge disappears
+   and existing test subscriptions/top-up balances do not carry over.
+   Verify top-ups with:
+   ```bash
+   npx wrangler d1 execute carouzo-db --remote \
+     --command "SELECT user_id, credits FROM credit_balances"
+   ```
 
 - **Build-time env gotcha (important):** OpenNext embeds the build machine's
   `.env*` values into the worker, so a deploy run from this repo would bundle

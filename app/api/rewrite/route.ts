@@ -9,11 +9,7 @@ import {
 import { pickStockImage, stockConfigured } from "@/lib/images";
 import { getTemplate } from "@/lib/templates";
 import { callGeminiJson, extractJson } from "@/lib/server/gemini";
-import {
-  getMonthlyGenerations,
-  getUserPlan,
-  incrementMonthlyGenerations,
-} from "@/lib/server/data";
+import { consumeAiCredit, getPlanStatus } from "@/lib/server/data";
 import type { PlanStatus } from "@/lib/plan";
 import { apiError, readJsonBody, requireUserAndDb } from "@/lib/server/http";
 import { rewriteRequestSchema } from "@/lib/server/validation";
@@ -179,16 +175,14 @@ export async function POST(req: Request) {
     return apiError(400, "bad_request", "Missing slide id.");
   }
 
-  // Monthly quota — rewrites consume the same AI credits as generations.
-  const plan = await getUserPlan(auth.db, auth.userId);
-  const used = await getMonthlyGenerations(auth.db, auth.userId);
-  if (used >= plan.limit) {
-    const usage: PlanStatus = { ...plan, used, remaining: 0 };
+  // AI credits — rewrites consume monthly plan credits first, then top-ups.
+  const status: PlanStatus = await getPlanStatus(auth.db, auth.userId);
+  if (status.totalRemaining <= 0) {
     return NextResponse.json(
       {
         error: "quota_exceeded",
-        message: `You've reached this month's limit of ${plan.limit} AI carousels. It resets on the 1st.`,
-        usage,
+        message: `You've used all ${status.limit} AI credits for this month and have no top-up credits left. Top up credits or wait until it resets on the 1st.`,
+        usage: status,
       },
       { status: 429 }
     );
@@ -317,15 +311,9 @@ export async function POST(req: Request) {
     responsePayload = { slides: merged };
   }
 
-  let usage: PlanStatus | undefined;
+  let usage: PlanStatus | null = null;
   try {
-    await incrementMonthlyGenerations(auth.db, auth.userId);
-    const nextUsed = used + 1;
-    usage = {
-      ...plan,
-      used: nextUsed,
-      remaining: Math.max(0, plan.limit - nextUsed),
-    };
+    usage = await consumeAiCredit(auth.db, auth.userId);
   } catch (err) {
     console.error("Usage increment failed:", err);
   }

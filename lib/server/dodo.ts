@@ -1,4 +1,9 @@
 import DodoPayments from "dodopayments";
+import {
+  TOPUP_PACKS,
+  type TopupPack,
+  type TopupPackId,
+} from "@/lib/plan";
 
 export type DodoEnvironment = "test_mode" | "live_mode";
 
@@ -29,7 +34,8 @@ export function dodoConfigured(): boolean {
     process.env.DODO_PAYMENTS_API_KEY &&
       process.env.DODO_PAYMENTS_WEBHOOK_KEY &&
       (PAID_PLANS.some((p) => env(PLAN_PRODUCT_ENV[p])) ||
-        env("DODO_PAYMENTS_PRO_PRODUCT_ID")) // legacy single-Pro compatibility
+        env("DODO_PAYMENTS_PRO_PRODUCT_ID") || // legacy single-Pro compatibility
+        TOPUP_PACKS.some((p) => env(p.productEnv)))
   );
 }
 
@@ -63,6 +69,31 @@ export function planFromProductId(productId: unknown): PaidPlan | null {
   }
   if (env("DODO_PAYMENTS_PRO_PRODUCT_ID") === productId) return "monthly";
   return null;
+}
+
+/** Product id to sell for a top-up pack (undefined when not configured). */
+export function topupProductId(packId: TopupPackId): string | undefined {
+  const pack = TOPUP_PACKS.find((p) => p.id === packId);
+  return pack ? env(pack.productEnv) : undefined;
+}
+
+export function topupPackFromId(id: unknown): TopupPack | null {
+  if (typeof id !== "string") return null;
+  return TOPUP_PACKS.find((p) => p.id === id) ?? null;
+}
+
+/** Reverse map: which top-up pack owns this Dodo product id (null if unknown). */
+export function topupPackFromProductId(productId: unknown): TopupPack | null {
+  if (typeof productId !== "string") return null;
+  for (const pack of TOPUP_PACKS) {
+    const id = env(pack.productEnv);
+    if (id && id === productId) return pack;
+  }
+  return null;
+}
+
+export function topupsConfigured(): boolean {
+  return TOPUP_PACKS.some((p) => env(p.productEnv));
 }
 
 export function monthlyPriceText(): string {

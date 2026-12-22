@@ -3,12 +3,18 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { D1Database } from "@cloudflare/workers-types";
 import {
   findUserIdByCustomerId,
+  getSubscriptionForUser,
+  grantTopupCredits,
   upsertSubscription,
+  type SubscriptionRow,
 } from "@/lib/server/data";
 import { getBindings } from "@/lib/server/cloudflare";
 import {
   PAID_PLANS,
+  dodoClient,
   planFromProductId,
+  topupPackFromId,
+  topupPackFromProductId,
   type PaidPlan,
 } from "@/lib/server/dodo";
 
@@ -30,6 +36,12 @@ function customerIdOf(data: AnyData): string | null {
   return typeof customer?.customer_id === "string" ? customer.customer_id : null;
 }
 
+function firstProductId(data: AnyData): unknown {
+  return Array.isArray(data?.product_cart)
+    ? (data.product_cart as { product_id?: unknown }[])[0]?.product_id
+    : undefined;
+}
+
 /**
  * Resolves the Carouzo user for a webhook payload: checkout metadata first,
  * then the Dodo customer_id via billing_mappings.
@@ -48,6 +60,45 @@ export async function resolveUserId(
     userId = await findUserIdByCustomerId(db, customerId);
   }
   return { userId, customerId };
+}
+
+const RECURRING_ACTIVE_STATUSES = new Set([
+  "active",
+  "past_due",
+  "on_hold",
+  "paused",
+]);
+
+/**
+ * Cancels the user's existing recurring Dodo subscription after they buy
+ * Lifetime, so they aren't billed again. Best effort — lifetime is still
+ * granted if Dodo rejects the cancel (the failure is logged).
+ */
+async function cancelRecurringAfterLifetime(
+  userId: string,
+  existing: SubscriptionRow | null
+): Promise<void> {
+  if (!existing) return;
+  if (existing.plan === "lifetime") return;
+  if (!RECURRING_ACTIVE_STATUSES.has(existing.status)) return;
+  const subscriptionId = existing.dodo_subscription_id;
+  if (!subscriptionId) return;
+  try {
+    await dodoClient().subscriptions.update(subscriptionId, {
+      status: "cancelled",
+      cancel_at_next_billing_date: true,
+      cancel_reason: "cancelled_by_merchant",
+      cancellation_comment: "Upgraded to Carouzo Lifetime",
+    });
+    console.log("Cancelled old recurring subscription after lifetime upgrade", {
+      userId,
+    });
+  } catch (err) {
+    console.error(
+      "Could not cancel old recurring subscription after lifetime upgrade",
+      { userId, subscriptionId, err }
+    );
+  }
 }
 
 /**
@@ -71,6 +122,36 @@ async function applySubscription(payload: { type: string; data: unknown }) {
     return;
   }
 
+  const existing = await getSubscriptionForUser(DB, userId);
+  const eventSubscriptionId =
+    typeof data?.subscription_id === "string" ? data.subscription_id : null;
+
+  // Lifetime is permanent: stale events from a previous recurring subscription
+  // (cancelled/expired/renewed/etc.) must never downgrade the user.
+  if (existing?.plan === "lifetime") {
+    console.log("Dodo webhook: ignoring subscription event for lifetime user", {
+      userId,
+      type: payload.type,
+      subscriptionId: eventSubscriptionId,
+    });
+    return;
+  }
+
+  // Events for an older subscription id must not overwrite the active one.
+  if (
+    existing?.dodo_subscription_id &&
+    eventSubscriptionId &&
+    existing.dodo_subscription_id !== eventSubscriptionId
+  ) {
+    console.log("Dodo webhook: ignoring stale subscription event", {
+      userId,
+      type: payload.type,
+      eventSubscriptionId,
+      currentSubscriptionId: existing.dodo_subscription_id,
+    });
+    return;
+  }
+
   const status = typeof data?.status === "string" ? data.status : "";
   let periodEnd: number | null = null;
   if (typeof data?.next_billing_date === "string") {
@@ -81,8 +162,7 @@ async function applySubscription(payload: { type: string; data: unknown }) {
     plan,
     status,
     dodoCustomerId: customerId,
-    dodoSubscriptionId:
-      typeof data?.subscription_id === "string" ? data.subscription_id : null,
+    dodoSubscriptionId: eventSubscriptionId,
     currentPeriodEnd: periodEnd,
   });
   console.log("Dodo subscription webhook applied", {
@@ -93,23 +173,69 @@ async function applySubscription(payload: { type: string; data: unknown }) {
 }
 
 /**
- * One-time purchases (Lifetime) arrive as payment.succeeded — there are no
- * subscription events for them, so grant the plan here.
+ * One-time purchases arrive as payment.succeeded:
+ * - AI credit top-up packs → add credits to the user's balance (idempotent).
+ * - Lifetime → grant the plan forever and cancel any old recurring subscription.
  */
 async function applyPaymentSucceeded(payload: { type: string; data: unknown }) {
   const data = payload.data as AnyData;
-  const plan =
-    metadataPlan(data) ??
-    planFromProductId(
-      Array.isArray(data?.product_cart)
-        ? (data.product_cart as { product_id?: unknown }[])[0]?.product_id
-        : undefined
+  const paymentStatus = typeof data?.status === "string" ? data.status : "";
+  const metadata = data?.metadata as { carouzo_topup?: unknown } | undefined;
+  const topupPack =
+    topupPackFromId(metadata?.carouzo_topup) ??
+    topupPackFromProductId(firstProductId(data));
+
+  if (topupPack) {
+    if (
+      paymentStatus === "failed" ||
+      paymentStatus === "cancelled" ||
+      (paymentStatus && paymentStatus !== "succeeded")
+    ) {
+      console.log("Dodo top-up payment not succeeded; skipping credit grant", {
+        paymentId: data?.payment_id,
+        status: paymentStatus,
+      });
+      return;
+    }
+    const { DB } = await getBindings();
+    if (!DB) {
+      throw new Error("D1 binding missing while processing Dodo top-up.");
+    }
+    const { userId, customerId } = await resolveUserId(DB, data);
+    if (!userId) {
+      console.error("Dodo webhook: no Carouzo user for top-up payment", {
+        paymentId: data?.payment_id,
+        customerId,
+      });
+      return;
+    }
+    const paymentId =
+      typeof data?.payment_id === "string" ? data.payment_id : null;
+    if (!paymentId) {
+      console.error("Dodo webhook: top-up payment is missing payment_id");
+      return;
+    }
+    const granted = await grantTopupCredits(
+      DB,
+      userId,
+      paymentId,
+      topupPack.id,
+      topupPack.credits
     );
+    console.log(
+      granted
+        ? "Dodo top-up credits granted"
+        : "Dodo top-up duplicate payment ignored",
+      { userId, packId: topupPack.id, credits: topupPack.credits, paymentId }
+    );
+    return;
+  }
+
+  const plan = metadataPlan(data) ?? planFromProductId(firstProductId(data));
   if (!plan || plan === "monthly" || plan === "yearly") {
     // Recurring plans are granted via subscription.* events.
     return;
   }
-  const paymentStatus = typeof data?.status === "string" ? data.status : "";
   if (paymentStatus === "failed" || paymentStatus === "cancelled") return;
 
   const { DB } = await getBindings();
@@ -124,6 +250,7 @@ async function applyPaymentSucceeded(payload: { type: string; data: unknown }) {
     });
     return;
   }
+  const existing = await getSubscriptionForUser(DB, userId);
   await upsertSubscription(DB, userId, {
     plan: "lifetime",
     status:
@@ -133,8 +260,9 @@ async function applyPaymentSucceeded(payload: { type: string; data: unknown }) {
     dodoCustomerId: customerId,
     dodoSubscriptionId:
       typeof data?.payment_id === "string" ? data.payment_id : null,
-    currentPeriodEnd: null, // never expires
+    currentPeriodEnd: null, // never exp
   });
+  await cancelRecurringAfterLifetime(userId, existing);
   console.log("Dodo lifetime grant applied", { userId });
 }
 

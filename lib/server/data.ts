@@ -264,14 +264,97 @@ export type PlanInfo = {
   subscriptionActive: boolean;
 };
 
-/** Plan + monthly AI-credit usage (used/remaining), for UI and AI endpoints. */
+export async function getTopupCredits(
+  db: D1Database,
+  userId: string
+): Promise<number> {
+  const row = await db
+    .prepare("SELECT credits FROM credit_balances WHERE user_id = ?")
+    .bind(userId)
+    .first<{ credits: number }>();
+  return Math.max(0, row?.credits ?? 0);
+}
+
+/** Plan + monthly AI-credit usage + top-up balance, for UI and AI endpoints. */
 export async function getPlanStatus(
   db: D1Database,
   userId: string
 ): Promise<PlanStatus> {
-  const plan = await getUserPlan(db, userId);
-  const used = await getMonthlyGenerations(db, userId);
-  return { ...plan, used, remaining: Math.max(0, plan.limit - used) };
+  const [plan, used, topupCredits] = await Promise.all([
+    getUserPlan(db, userId),
+    getMonthlyGenerations(db, userId),
+    getTopupCredits(db, userId),
+  ]);
+  const remaining = Math.max(0, plan.limit - used);
+  return {
+    ...plan,
+    used,
+    remaining,
+    topupCredits,
+    totalRemaining: remaining + topupCredits,
+  };
+}
+
+/**
+ * Records a successful top-up payment and adds its credits to the user's
+ * balance. Idempotent per Dodo payment id — returns false for duplicates.
+ */
+export async function grantTopupCredits(
+  db: D1Database,
+  userId: string,
+  paymentId: string,
+  packId: string,
+  credits: number
+): Promise<boolean> {
+  const now = Date.now();
+  const inserted = await db
+    .prepare(
+      `INSERT OR IGNORE INTO topup_purchases
+         (payment_id, user_id, pack_id, credits, created_at)
+       VALUES (?, ?, ?, ?, ?)`
+    )
+    .bind(paymentId, userId, packId, credits, now)
+    .run();
+  if (!inserted.meta?.changes) return false;
+  await db
+    .prepare(
+      `INSERT INTO credit_balances (user_id, credits, updated_at)
+       VALUES (?, ?, ?)
+       ON CONFLICT(user_id) DO UPDATE SET
+         credits = credits + excluded.credits,
+         updated_at = excluded.updated_at`
+    )
+    .bind(userId, credits, now)
+    .run();
+  return true;
+}
+
+/**
+ * Consumes one AI credit after a successful generation/rewrite: monthly plan
+ * credits are used first, then top-up credits. Returns the updated status, or
+ * null when no credits were left.
+ */
+export async function consumeAiCredit(
+  db: D1Database,
+  userId: string
+): Promise<PlanStatus | null> {
+  const before = await getPlanStatus(db, userId);
+  if (before.remaining > 0) {
+    await incrementMonthlyGenerations(db, userId);
+  } else if (before.topupCredits > 0) {
+    const res = await db
+      .prepare(
+        `UPDATE credit_balances
+         SET credits = credits - 1, updated_at = ?
+         WHERE user_id = ? AND credits > 0`
+      )
+      .bind(Date.now(), userId)
+      .run();
+    if (!res.meta?.changes) return null;
+  } else {
+    return null;
+  }
+  return getPlanStatus(db, userId);
 }
 
 function parseLimit(raw: string | undefined, fallback: number): number {

@@ -43,7 +43,7 @@ export function GenerateForm() {
   const applyUsage = usePlanStore((s) => s.applyUsage);
   const refreshPlan = usePlanStore((s) => s.refresh);
   const outOfCredits = Boolean(
-    authEnabled && planStatus && planStatus.remaining <= 0
+    authEnabled && planStatus && planStatus.totalRemaining <= 0
   );
   const hydrated = useDeckStore((s) => s.hydrated);
   const defaultBrand = useDeckStore((s) => s.defaultBrand);
@@ -557,23 +557,34 @@ export function GenerateForm() {
             <p className="mt-4 text-center text-[12px] leading-relaxed text-app-muted">
               {outOfCredits ? (
                 <>
-                  You&apos;ve used all{" "}
-                  {planStatus.limit.toLocaleString()} AI credits this month.{" "}
+                  You&apos;ve used all your AI credits.{" "}
+                  <Link
+                    href="/pricing#topups"
+                    className="font-semibold text-app-text underline underline-offset-2"
+                  >
+                    Top up credits
+                  </Link>{" "}
+                  or{" "}
                   <Link
                     href="/pricing"
                     className="font-semibold text-app-text underline underline-offset-2"
                   >
-                    Upgrade for more
-                  </Link>{" "}
-                  or wait until the 1st.
+                    upgrade your plan
+                  </Link>
+                  .
                 </>
               ) : (
                 <>
                   <span className="font-semibold text-app-text">
-                    {planStatus.remaining.toLocaleString()} of{" "}
-                    {planStatus.limit.toLocaleString()} AI credits left
+                    {planStatus.totalRemaining.toLocaleString()} AI credits left
                   </span>{" "}
-                  · generating uses 1 credit · {PLAN_LABELS[planStatus.plan]}
+                  ({planStatus.remaining.toLocaleString()} of{" "}
+                  {planStatus.limit.toLocaleString()} monthly
+                  {planStatus.topupCredits > 0
+                    ? ` + ${planStatus.topupCredits.toLocaleString()} top-up`
+                    : ""}
+                  ) · generating uses 1 credit ·{" "}
+                  {PLAN_LABELS[planStatus.plan]}
                 </>
               )}
             </p>
