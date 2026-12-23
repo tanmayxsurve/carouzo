@@ -357,7 +357,6 @@ export function BeforeAfter({ ctx }: DesignProps) {
   const decor = (
     <>
       <div style={{ position: "absolute", left: 0, top: 0, width: "50%", height: "100%", background: hexA(p.text, 0.07) }} />
-      <div style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 3, background: hexA(p.text, 0.12), transform: "rotate(8deg)", transformOrigin: "top" }} />
       <div style={{ position: "absolute", right: -120, bottom: -140, width: 380, height: 380, borderRadius: "50%", border: `3px solid ${hexA(p.text, 0.12)}` }} />
     </>
   );
