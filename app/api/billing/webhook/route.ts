@@ -137,9 +137,15 @@ async function applySubscription(payload: { type: string; data: unknown }) {
     return;
   }
 
-  // Events for an older subscription id must not overwrite the active one.
+  // While a subscription is active, events from any other subscription id are
+  // stale (e.g. the cancellation of a previous plan) and must not overwrite it.
+  // Once the stored subscription is cancelled/expired, a new subscription id
+  // is allowed through — this is the normal monthly → yearly switch flow.
+  const existingActive =
+    existing !== null && RECURRING_ACTIVE_STATUSES.has(existing.status);
   if (
-    existing?.dodo_subscription_id &&
+    existingActive &&
+    existing.dodo_subscription_id &&
     eventSubscriptionId &&
     existing.dodo_subscription_id !== eventSubscriptionId
   ) {
@@ -154,10 +160,14 @@ async function applySubscription(payload: { type: string; data: unknown }) {
 
   const status = typeof data?.status === "string" ? data.status : "";
   let periodEnd: number | null = null;
-  if (typeof data?.next_billing_date === "string") {
-    const t = Date.parse(data.next_billing_date);
-    if (Number.isFinite(t)) periodEnd = t;
-  }
+  const nextBilling = data?.next_billing_date;
+  const parsedPeriodEnd =
+    typeof nextBilling === "string"
+      ? Date.parse(nextBilling)
+      : nextBilling instanceof Date
+        ? nextBilling.getTime()
+        : NaN;
+  if (Number.isFinite(parsedPeriodEnd)) periodEnd = parsedPeriodEnd;
   await upsertSubscription(DB, userId, {
     plan,
     status,
