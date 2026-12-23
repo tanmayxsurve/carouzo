@@ -8,7 +8,7 @@ Built with Next.js 15 (App Router), TypeScript, Tailwind CSS v4, Zustand, Google
 
 - **AI generation** — from a **topic**, **pasted text**, or a **blog/article link** (safely fetched & extracted server-side) → structured carousel (cover, text, list, image, quote, CTA slides) via Gemini with a strict JSON schema and Zod validation.
 - **30 category-based templates** — Listicle / tips, How-to / step-by-step, Story / personal journey, Myths vs facts / comparison, Case study / results, Product / feature showcase, Data / stats, Educational explainer, Quote / thought leadership and Lead magnet / CTA — each with cover, text, list, image, quote and CTA layouts, in 4:5 (1080×1350), 1:1 (1080×1080), 9:16 (1080×1920) and 2:3 (1080×1620) with platform-specific formats for Instagram, TikTok, LinkedIn, Facebook, Threads and Pinterest.
-- **8 palettes + custom colours + 4 font pairs** — switching template applies its defaults; every slide follows token changes instantly.
+- **16 palettes + custom colours + 10 font pairs** — switching template applies its defaults; every slide follows token changes instantly.
 - **Light and dark mode** — app-wide theme toggle on the landing page, generate screen and editor. Defaults to your system preference, remembers your choice in `localStorage`, and avoids a flash on load.
 - **Visual editor** — slide thumbnails (add, duplicate, delete, reorder), click-to-edit text right on the canvas, `*asterisks*` for accent highlights, layout switching, bullet editing.
 - **Brand kit** — name, handle and logo applied to every slide and remembered for new carousels.

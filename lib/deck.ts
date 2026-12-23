@@ -319,6 +319,102 @@ export const PALETTES: { id: string; name: string; palette: Palette }[] = [
       accentText: "#FFFFFF",
     },
   },
+  {
+    id: "noir",
+    name: "Noir",
+    palette: {
+      bg: "#0C0C0E",
+      surface: "#1C1C22",
+      text: "#F5F4F0",
+      muted: "#A6A19a",
+      accent: "#D6FF3F",
+      accentText: "#0C0C0E",
+    },
+  },
+  {
+    id: "ocean",
+    name: "Ocean",
+    palette: {
+      bg: "#0A1E2E",
+      surface: "#123047",
+      text: "#F1F7FB",
+      muted: "#9FC3D8",
+      accent: "#3DD6F0",
+      accentText: "#062033",
+    },
+  },
+  {
+    id: "sunset",
+    name: "Sunset",
+    palette: {
+      bg: "#FFEDE6",
+      surface: "#FFD8C8",
+      text: "#33140A",
+      muted: "#8A4426",
+      accent: "#FF5A2C",
+      accentText: "#FFFFFF",
+    },
+  },
+  {
+    id: "sage",
+    name: "Sage",
+    palette: {
+      bg: "#E9F0E6",
+      surface: "#D8E5D2",
+      text: "#18201C",
+      muted: "#5E6D62",
+      accent: "#3E6B4F",
+      accentText: "#FFFFFF",
+    },
+  },
+  {
+    id: "plum",
+    name: "Plum",
+    palette: {
+      bg: "#22102B",
+      surface: "#3A1F46",
+      text: "#FAF4FC",
+      muted: "#C3AECB",
+      accent: "#F77CFF",
+      accentText: "#2A1031",
+    },
+  },
+  {
+    id: "blush",
+    name: "Blush",
+    palette: {
+      bg: "#F7ECEF",
+      surface: "#EDD9DF",
+      text: "#381B24",
+      muted: "#8C6470",
+      accent: "#E75480",
+      accentText: "#FFFFFF",
+    },
+  },
+  {
+    id: "chrome",
+    name: "Chrome",
+    palette: {
+      bg: "#0711E1",
+      surface: "#1B29F5",
+      text: "#FFFFFF",
+      muted: "#C9CEFF",
+      accent: "#FFD21E",
+      accentText: "#0A0F8A",
+    },
+  },
+  {
+    id: "sand",
+    name: "Sand",
+    palette: {
+      bg: "#EFE7D8",
+      surface: "#E0D2B8",
+      text: "#2B2317",
+      muted: "#78664B",
+      accent: "#C2410C",
+      accentText: "#FFFFFF",
+    },
+  },
 ];
 
 export const PALETTE_KEYS: (keyof Palette)[] = [

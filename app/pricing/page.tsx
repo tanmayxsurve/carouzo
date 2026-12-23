@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 
 const FREE_FEATURES = [
   "30 AI credits / month",
-  "All 30 templates & 8 palettes",
+  "All 30 templates & 16 palettes",
   "Brand kit (name, handle, logo)",
   "PNG zip & PDF export",
   "Cloud saving + sync",

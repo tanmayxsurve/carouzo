@@ -68,7 +68,7 @@ const SOFTWARE_SCHEMA = {
   featureList: [
     "AI carousel generation",
     "30 templates across 10 categories",
-    "8 palettes + custom colours",
+    "16 palettes + custom colours",
     "Brand kit",
     "Formats for Instagram, TikTok, LinkedIn, Facebook, Threads & Pinterest",
     "PNG & PDF export",
