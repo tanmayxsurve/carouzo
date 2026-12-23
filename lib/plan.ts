@@ -10,7 +10,9 @@ export type PlanStatus = {
   remaining: number;
   /** Purchased top-up credits (never expire, used after monthly credits). */
   topupCredits: number;
-  /** remaining + topupCredits: total AI actions left right now. */
+  /** Lifetime plan one-time pool (never expires, no monthly reset). */
+  lifetimeCredits: number;
+  /** remaining + topupCredits + lifetimeCredits: total AI actions left. */
   totalRemaining: number;
   subscriptionActive: boolean;
   periodEnd: number | null;

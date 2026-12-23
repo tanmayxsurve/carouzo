@@ -29,7 +29,7 @@ export const metadata: Metadata = {
 };
 
 const FREE_FEATURES = [
-  "30 AI credits / month",
+  "10 AI credits / month",
   "All 30 templates & 16 palettes",
   "Brand kit (name, handle, logo)",
   "PNG zip & PDF export",
@@ -38,7 +38,7 @@ const FREE_FEATURES = [
 
 const PAID_FEATURES = [
   "Everything in Free",
-  "2,000 AI credits / month",
+  "300 AI credits / month",
   "Priority generation speed",
   "Early access to new templates",
   "Supports independent creators",
@@ -52,6 +52,7 @@ type PaidCard = {
   sub: string;
   badge?: string;
   highlight?: boolean;
+  credits?: string;
 };
 
 export default async function PricingPage() {
@@ -87,6 +88,7 @@ export default async function PricingPage() {
       price: monthlyPriceText(),
       period: "Billed monthly",
       sub: "Try it out, cancel anytime",
+      credits: "300 AI credits / month",
     },
     {
       plan: "yearly",
@@ -95,6 +97,7 @@ export default async function PricingPage() {
       period: "Billed yearly",
       sub: "For creators who post every week",
       badge: "Save ~18%",
+      credits: "300 AI credits / month",
     },
     {
       plan: "lifetime",
@@ -104,6 +107,7 @@ export default async function PricingPage() {
       sub: "Every future feature & template",
       badge: "Best value",
       highlight: true,
+      credits: "3,000 AI credits, one-time",
     },
   ];
 
@@ -198,12 +202,19 @@ export default async function PricingPage() {
                   </span>
                 </p>
                 <ul className="mt-6 flex-1 space-y-2.5">
-                  {PAID_FEATURES.map((f) => (
-                    <li key={f} className="flex items-start gap-2 text-[13px] text-app-text">
+                  {PAID_FEATURES.filter((f) => !f.startsWith("300 AI credits"))
+                    .map((f) => (
+                      <li key={f} className="flex items-start gap-2 text-[13px] text-app-text">
+                        <Check size={15} className="mt-0.5 shrink-0 text-[#D7FF3F]" />
+                        {f}
+                      </li>
+                    ))}
+                  {p.credits && (
+                    <li className="flex items-start gap-2 text-[13px] font-semibold text-app-text">
                       <Check size={15} className="mt-0.5 shrink-0 text-[#D7FF3F]" />
-                      {f}
+                      {p.credits}
                     </li>
-                  ))}
+                  )}
                 </ul>
                 <div className="mt-7 space-y-2">
                   {isCurrent ? (

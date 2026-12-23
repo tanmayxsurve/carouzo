@@ -691,12 +691,21 @@ export function GenerateForm() {
                   <span className="font-semibold text-app-text">
                     {planStatus.totalRemaining.toLocaleString()} AI credits left
                   </span>{" "}
-                  ({planStatus.remaining.toLocaleString()} of{" "}
-                  {planStatus.limit.toLocaleString()} monthly
-                  {planStatus.topupCredits > 0
-                    ? ` + ${planStatus.topupCredits.toLocaleString()} top-up`
-                    : ""}
-                  ) · generating uses 1 credit ·{" "}
+                  {planStatus.plan === "lifetime" &&
+                  planStatus.lifetimeCredits > 0
+                    ? `(${planStatus.lifetimeCredits.toLocaleString()} lifetime pool${
+                        planStatus.topupCredits > 0
+                          ? ` + ${planStatus.topupCredits.toLocaleString()} top-up`
+                          : ""
+                      })`
+                    : `(${planStatus.remaining.toLocaleString()} of ${
+                        planStatus.limit.toLocaleString()
+                      } monthly${
+                        planStatus.topupCredits > 0
+                          ? ` + ${planStatus.topupCredits.toLocaleString()} top-up`
+                          : ""
+                      })`}{" "}
+                  · generating uses 1 credit ·{" "}
                   {PLAN_LABELS[planStatus.plan]}
                 </>
               )}

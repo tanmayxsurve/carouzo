@@ -22,11 +22,16 @@ export function CreditBadge({ className = "" }: { className?: string }) {
     );
   const title = status
     ? `${PLAN_LABELS[status.plan]} · ${status.totalRemaining.toLocaleString()} AI credits left${
-        status.topupCredits > 0
-          ? ` (${status.remaining.toLocaleString()}/${status.limit.toLocaleString()} monthly + ${status.topupCredits.toLocaleString()} top-up)`
-          : ` (${status.remaining.toLocaleString()} of ${status.limit.toLocaleString()} monthly)`
+        status.lifetimeCredits > 0
+          ? ` (${status.lifetimeCredits.toLocaleString()} lifetime pool)`
+          : status.topupCredits > 0
+            ? ` (${status.remaining.toLocaleString()}/${status.limit.toLocaleString()} monthly + ${status.topupCredits.toLocaleString()} top-up)`
+            : ` (${status.remaining.toLocaleString()} of ${status.limit.toLocaleString()} monthly)`
       }`
     : "AI credits";
+
+  const showTotal =
+    status && (status.lifetimeCredits > 0 || status.topupCredits > 0);
 
   return (
     <Link
@@ -47,13 +52,13 @@ export function CreditBadge({ className = "" }: { className?: string }) {
       />
       <span>
         {status
-          ? status.topupCredits > 0
+          ? showTotal
             ? status.totalRemaining.toLocaleString()
             : `${status.remaining.toLocaleString()}/${status.limit.toLocaleString()}`
           : "…"}
       </span>
       <span className="hidden text-app-muted xl:inline">
-        {out || (status && status.topupCredits > 0) ? "credits left" : "credits"}
+        {out || showTotal ? "credits left" : "credits"}
       </span>
     </Link>
   );

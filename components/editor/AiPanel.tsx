@@ -232,12 +232,20 @@ export function AiPanel({
             >
               {status.totalRemaining.toLocaleString()} AI credits left
             </span>{" "}
-            ({status.remaining.toLocaleString()} of{" "}
-            {status.limit.toLocaleString()} monthly
-            {status.topupCredits > 0
-              ? ` + ${status.topupCredits.toLocaleString()} top-up`
-              : ""}
-            ) · each rewrite uses 1 credit · {PLAN_LABELS[status.plan]}
+            {status.plan === "lifetime" && status.lifetimeCredits > 0
+              ? `(${status.lifetimeCredits.toLocaleString()} lifetime pool${
+                  status.topupCredits > 0
+                    ? ` + ${status.topupCredits.toLocaleString()} top-up`
+                    : ""
+                })`
+              : `(${status.remaining.toLocaleString()} of ${
+                  status.limit.toLocaleString()
+                } monthly${
+                  status.topupCredits > 0
+                    ? ` + ${status.topupCredits.toLocaleString()} top-up`
+                    : ""
+                })`}{" "}
+            · each rewrite uses 1 credit · {PLAN_LABELS[status.plan]}
           </p>
         )
       ) : (

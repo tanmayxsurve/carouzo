@@ -21,13 +21,14 @@ export function PlanBar() {
   }
 
   const total = status.totalRemaining;
-  const capacity = status.limit + status.topupCredits;
+  const capacity = status.limit + status.topupCredits + status.lifetimeCredits;
   const pctRemaining =
     capacity > 0
       ? Math.max(0, Math.min(100, Math.round((total / capacity) * 100)))
       : 0;
   const low = total === 0 || total <= Math.max(1, Math.ceil(status.limit * 0.1));
   const isPaid = status.subscriptionActive;
+  const isLifetimePool = status.plan === "lifetime" && status.lifetimeCredits > 0;
 
   return (
     <div
@@ -45,9 +46,9 @@ export function PlanBar() {
           {PLAN_LABELS[status.plan]} ·{" "}
           <span className={low ? "text-red-500" : "text-app-muted"}>
             {total.toLocaleString()} AI credits left
-            {status.topupCredits > 0 ? "" : " this month"}
+            {isLifetimePool ? "" : status.topupCredits > 0 ? "" : " this month"}
           </span>
-          {status.plan === "lifetime" && status.topupCredits === 0 && (
+          {status.plan === "lifetime" && (
             <span className="text-app-muted"> · no renewals</span>
           )}
         </p>
@@ -84,13 +85,19 @@ export function PlanBar() {
         />
       </div>
       <p className="mt-1.5 text-[11px] text-app-faint">
-        {status.topupCredits > 0
-          ? `${status.remaining.toLocaleString()} of ${status.limit.toLocaleString()} monthly credits left + ${status.topupCredits.toLocaleString()} top-up credits (never expire)`
-          : total === 0
-            ? isPaid
-              ? "You've used all AI credits for this month — top up credits or wait until the 1st."
-              : "You've used all AI credits for this month — top up, upgrade, or wait until the 1st."
-            : `${status.used.toLocaleString()} used this month — credits reset on the 1st.`}
+        {isLifetimePool
+          ? `${status.lifetimeCredits.toLocaleString()} Lifetime credits, no monthly reset${
+              status.topupCredits > 0
+                ? ` + ${status.topupCredits.toLocaleString()} top-up`
+                : ""
+            }.`
+          : status.topupCredits > 0
+            ? `${status.remaining.toLocaleString()} of ${status.limit.toLocaleString()} monthly credits left + ${status.topupCredits.toLocaleString()} top-up credits (never expire)`
+            : total === 0
+              ? isPaid
+                ? "You've used all AI credits for this month — top up credits or wait until the 1st."
+                : "You've used all AI credits for this month — top up, upgrade, or wait until the 1st."
+              : `${status.used.toLocaleString()} used this month — credits reset on the 1st.`}
       </p>
     </div>
   );

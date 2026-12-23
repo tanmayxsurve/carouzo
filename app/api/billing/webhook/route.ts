@@ -9,6 +9,7 @@ import {
   getMonthlyGenerationsForMonth,
   getSubscriptionForUser,
   getTopupPurchaseByPayment,
+  grantLifetimePool,
   grantTopupCredits,
   markPurchaseRefunded,
   monthKey,
@@ -375,6 +376,14 @@ async function applyPaymentSucceeded(payload: { type: string; data: unknown }) {
     dodoSubscriptionId: paymentId,
     currentPeriodEnd: null, // never exp
   });
+  // Grant the one-time Lifetime credit pool (idempotent per purchase payment).
+  const lifetimeCredits = Number(process.env.LIFETIME_CREDITS);
+  await grantLifetimePool(
+    DB,
+    userId,
+    paymentId,
+    Number.isFinite(lifetimeCredits) && lifetimeCredits > 0 ? lifetimeCredits : 3000
+  );
   await cancelRecurringAfterLifetime(userId, existing);
   console.log("Dodo lifetime grant applied", { userId });
 }

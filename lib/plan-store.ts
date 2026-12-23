@@ -14,10 +14,12 @@ function normalize(raw: Partial<PlanStatus>): PlanStatus {
       : Math.max(0, limit - used);
   const topupCredits =
     typeof raw.topupCredits === "number" ? Math.max(0, raw.topupCredits) : 0;
+  const lifetimeCredits =
+    typeof raw.lifetimeCredits === "number" ? Math.max(0, raw.lifetimeCredits) : 0;
   const totalRemaining =
     typeof raw.totalRemaining === "number"
       ? Math.max(0, raw.totalRemaining)
-      : remaining + topupCredits;
+      : remaining + topupCredits + lifetimeCredits;
   return {
     plan:
       raw.plan === "monthly" || raw.plan === "yearly" || raw.plan === "lifetime"
@@ -28,6 +30,7 @@ function normalize(raw: Partial<PlanStatus>): PlanStatus {
     used,
     remaining,
     topupCredits,
+    lifetimeCredits,
     totalRemaining,
     subscriptionActive: Boolean(raw.subscriptionActive),
     periodEnd: typeof raw.periodEnd === "number" ? raw.periodEnd : null,

@@ -4,7 +4,11 @@ import {
   planFromProductId,
   topupPackFromProductId,
 } from "./dodo";
-import { getSubscriptionForUser, markSubscriptionRefunded } from "./data";
+import {
+  clearLifetimeBalance,
+  getSubscriptionForUser,
+  markSubscriptionRefunded,
+} from "./data";
 
 /**
  * Cancels an active recurring Dodo subscription immediately and moves the
@@ -45,6 +49,8 @@ export async function revokePlanForRefund(
     }
   }
   await markSubscriptionRefunded(db, userId);
+  // A refunded Lifetime purchase should not retain its one-time credit pool.
+  await clearLifetimeBalance(db, userId);
 }
 
 /**
