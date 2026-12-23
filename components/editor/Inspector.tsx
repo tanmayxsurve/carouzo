@@ -23,7 +23,6 @@ import {
   type SlideLayout,
   type TemplateId,
   type TextAlign,
-  type TextSize,
 } from "@/lib/deck";
 import {
   TEMPLATE_CATEGORIES,
