@@ -1,16 +1,72 @@
 "use client";
 
+import type { ComponentType } from "react";
 import type { SlideCtx } from "../shared";
 import type { TemplateDef } from "@/lib/templates";
-import { BoldTemplate } from "./Bold";
-import { CardsTemplate } from "./Cards";
-import { CompareTemplate } from "./Compare";
-import { CtaTemplate } from "./Cta";
-import { DataTemplate } from "./Data";
-import { EditorialTemplate } from "./Editorial";
-import { NumberedTemplate } from "./Numbered";
-import { QuoteTemplate } from "./Quote";
-import { StepsTemplate } from "./Steps";
+import type { TemplateId } from "@/lib/deck";
+import type { DesignProps } from "./designKit";
+import {
+  ChecklistTips,
+  CreatorToolbox,
+  MistakeFix,
+  NumberedStack,
+  QuickTips,
+} from "./designs/Listicle";
+import {
+  ActionChecklist,
+  FrameworkGrid,
+  Playbook,
+  StepCards,
+} from "./designs/Howto";
+import { FounderStory, JourneyNotes, JourneyTimeline } from "./designs/Story";
+import { BeforeAfter, MythFact, Versus } from "./designs/Comparison";
+import {
+  BuildInPublic,
+  CaseStudyReport,
+  ResultsBoard,
+} from "./designs/CaseStudy";
+import {
+  FeatureFocus,
+  LaunchDay,
+  OfferBoard,
+} from "./designs/Product";
+import { BigNumbers, StatCards, SurveyReport } from "./designs/Data";
+import { DeepDive, Explainer } from "./designs/Educational";
+import { HotTake, QuoteSpotlight } from "./designs/Quote";
+import { LeadMagnet, NewsletterPush } from "./designs/Cta";
+
+const DESIGNS: Record<TemplateId, ComponentType<DesignProps>> = {
+  "tips-checklist": ChecklistTips,
+  "tips-numbered": NumberedStack,
+  "tips-toolbox": CreatorToolbox,
+  "tips-mistakes": MistakeFix,
+  "tips-quick": QuickTips,
+  "howto-steps": StepCards,
+  "howto-playbook": Playbook,
+  "howto-checklist": ActionChecklist,
+  "howto-framework": FrameworkGrid,
+  "story-founder": FounderStory,
+  "story-timeline": JourneyTimeline,
+  "story-notebook": JourneyNotes,
+  "myth-fact": MythFact,
+  versus: Versus,
+  "before-after": BeforeAfter,
+  "case-study-report": CaseStudyReport,
+  "case-results": ResultsBoard,
+  "build-in-public": BuildInPublic,
+  "product-launch": LaunchDay,
+  "product-features": FeatureFocus,
+  "product-offer": OfferBoard,
+  "big-numbers": BigNumbers,
+  "stat-cards": StatCards,
+  "survey-report": SurveyReport,
+  explainer: Explainer,
+  "deep-dive": DeepDive,
+  "quote-spotlight": QuoteSpotlight,
+  "hot-take": HotTake,
+  "lead-magnet": LeadMagnet,
+  "newsletter-push": NewsletterPush,
+};
 
 export function CarouselTemplate({
   ctx,
@@ -19,25 +75,6 @@ export function CarouselTemplate({
   ctx: SlideCtx;
   template: TemplateDef;
 }) {
-  switch (template.engine) {
-    case "numbered":
-      return <NumberedTemplate ctx={ctx} template={template} />;
-    case "bold":
-      return <BoldTemplate ctx={ctx} template={template} />;
-    case "compare":
-      return <CompareTemplate ctx={ctx} template={template} />;
-    case "steps":
-      return <StepsTemplate ctx={ctx} template={template} />;
-    case "editorial":
-      return <EditorialTemplate ctx={ctx} template={template} />;
-    case "data":
-      return <DataTemplate ctx={ctx} template={template} />;
-    case "quote":
-      return <QuoteTemplate ctx={ctx} template={template} />;
-    case "cta":
-      return <CtaTemplate ctx={ctx} template={template} />;
-    case "cards":
-    default:
-      return <CardsTemplate ctx={ctx} template={template} />;
-  }
+  const Design = DESIGNS[template.id] ?? ChecklistTips;
+  return <Design ctx={ctx} template={template} />;
 }
