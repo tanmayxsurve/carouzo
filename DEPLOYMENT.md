@@ -142,7 +142,8 @@ per IP, plus the monthly per-user quota (`FREE_MONTHLY_GENERATIONS`, default 30)
      - **Plus** — $7 for 500 AI credits
      - **Power** — $15 for 1,500 AI credits
    - Developer → API Keys: copy the API key.
-   - Developer → Webhooks: add `https://your-domain.com/api/billing/webhook` and copy the webhook secret. Subscribe to the `subscription.*` events **and `payment.succeeded`** (Lifetime and top-ups are one-time purchases and arrive as payment events).
+   - Developer → Webhooks: add `https://your-domain.com/api/billing/webhook` and copy the webhook secret. Subscribe to the `subscription.*` events, **`payment.succeeded`**, and **`refund.succeeded`** (Lifetime and top-ups are one-time purchases; refunds need `refund.succeeded` so dashboard refunds also revoke access/credits).
+   - Brand policies (Settings → Brand/Checkout policies): set the **Refund policy** link to `https://www.carouzo.site/refund-policy` (alongside Terms and Privacy) so Dodo checkout displays the same 7-day refund policy.
 2. **Worker secrets/vars** (same pattern as the Clerk keys above, both at build and runtime):
    `DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_WEBHOOK_KEY`, `DODO_PAYMENTS_ENVIRONMENT`
    (`test_mode`/`live_mode`), `DODO_MONTHLY_PRODUCT_ID`, `DODO_YEARLY_PRODUCT_ID`,
@@ -158,9 +159,20 @@ per IP, plus the monthly per-user quota (`FREE_MONTHLY_GENERATIONS`, default 30)
    Monthly/Yearly plan immediately upgrades to Lifetime, cancels the old Dodo subscription
    at period end, and ignores stale subscription events so Lifetime is never downgraded.
    `/api/billing/portal` points recurring subscribers at Dodo's customer portal.
+   `payment.succeeded` also records each plan payment in `billing_purchases` with the
+   user's credit usage baseline. The Pricing page shows a “Request 7-day refund”
+   button for active plan purchases within 7 days that used at most 10% of the
+   plan's monthly AI credits; `POST /api/billing/refund` refunds the payment via
+   Dodo, cancels any recurring subscription immediately, and returns the account
+   to Free. Top-up packs are non-refundable; dashboard refunds are handled by
+   `refund.succeeded` (plan revoked, top-up credits deducted).
 4. Billing needs **cloud mode** (Clerk keys) — anonymous mode has no accounts to bill.
-5. **Database migration:** apply `migrations/0004_topups.sql` for top-ups
-   (`npx wrangler d1 execute carouzo-db --remote --file=migrations/0004_topups.sql`).
+5. **Database migrations:** apply `migrations/0004_topups.sql` and
+   `migrations/0005_refunds.sql`:
+   ```bash
+   npx wrangler d1 execute carouzo-db --remote --file=migrations/0004_topups.sql
+   npx wrangler d1 execute carouzo-db --remote --file=migrations/0005_refunds.sql
+   ```
 
 #### Testing in Dodo test mode, then switching to live
 
@@ -174,7 +186,7 @@ redeploy needed.
    500 credits $7, 1,500 credits $15) and copy their **test** product IDs.
 3. Create a **test** API key, and a **test** webhook:
    `https://www.carouzo.site/api/billing/webhook` with all `subscription.*`
-   events + `payment.succeeded`.
+   events + `payment.succeeded` + `refund.succeeded`.
 4. Set the worker secrets (enter each value at the prompt):
    ```bash
    npx wrangler secret put DODO_PAYMENTS_API_KEY          # test key

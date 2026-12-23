@@ -24,6 +24,14 @@ const sections = [
     ],
   },
   {
+    h: "Refunds & cancellations",
+    p: [
+      "New Monthly, Yearly and Lifetime plan purchases are covered by a 7-day money-back guarantee when no more than 10% of the plan's monthly AI credits have been used since the payment (200 of 2,000 credits on paid plans). Eligible refunds can be requested from the Pricing page while signed in.",
+      "Approved refunds cancel the plan immediately and return the account to the Free plan. Top-up credit packs are non-refundable, and credits already consumed are not refundable. Refunds are processed through Dodo Payments, our Merchant of Record, back to the original payment method.",
+      "Cancelling a subscription without requesting a refund stops future renewals; you keep access until the end of the paid period. Unused monthly credits expire at the end of that period, while purchased top-up credits remain in your account.",
+    ],
+  },
+  {
     h: "No warranty",
     p: [
       "The service is provided \"as is\" without warranties of any kind. We work hard to keep it available, but we can't guarantee uninterrupted uptime or that generated content will be error-free.",
@@ -60,6 +68,17 @@ export default function TermsPage() {
           ))}
         </section>
       ))}
+      <p className="mt-10 text-[12.5px] text-app-muted">
+        See also{" "}
+        <Link href="/refund-policy" className="underline underline-offset-2 hover:text-app-text">
+          Refund policy
+        </Link>{" "}
+        and{" "}
+        <Link href="/privacy" className="underline underline-offset-2 hover:text-app-text">
+          Privacy policy
+        </Link>
+        .
+      </p>
     </main>
   );
 }

@@ -445,6 +445,9 @@ export function Landing() {
             <Link href="/terms" className="transition hover:text-app-text">
               Terms
             </Link>
+            <Link href="/refund-policy" className="transition hover:text-app-text">
+              Refunds
+            </Link>
           </div>
           <span>Carousels for Instagram &amp; LinkedIn.</span>
         </div>

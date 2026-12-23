@@ -167,17 +167,25 @@ export async function saveDefaultBrand(
     .run();
 }
 
-export async function getMonthlyGenerations(
+export async function getMonthlyGenerationsForMonth(
   db: D1Database,
-  userId: string
+  userId: string,
+  month: string
 ): Promise<number> {
   const row = await db
     .prepare(
       "SELECT ai_generations FROM usage_counters WHERE user_id = ? AND month = ?"
     )
-    .bind(userId, monthKey())
+    .bind(userId, month)
     .first<{ ai_generations: number }>();
   return row?.ai_generations ?? 0;
+}
+
+export async function getMonthlyGenerations(
+  db: D1Database,
+  userId: string
+): Promise<number> {
+  return getMonthlyGenerationsForMonth(db, userId, monthKey());
 }
 
 export async function incrementMonthlyGenerations(
@@ -453,6 +461,204 @@ export type SubscriptionRow = {
   dodo_subscription_id: string | null;
   current_period_end: number | null;
 };
+
+export type BillingPurchaseRow = {
+  payment_id: string;
+  user_id: string;
+  kind: string;
+  subscription_id: string | null;
+  product_id: string | null;
+  amount: number | null;
+  currency: string | null;
+  purchased_at: number;
+  usage_baseline: number;
+  refund_id: string | null;
+  refunded_at: number | null;
+};
+
+export async function recordBillingPurchase(
+  db: D1Database,
+  fields: {
+    paymentId: string;
+    userId: string;
+    kind: string;
+    subscriptionId?: string | null;
+    productId?: string | null;
+    amount?: number | null;
+    currency?: string | null;
+    purchasedAt: number;
+    usageBaseline: number;
+  }
+): Promise<void> {
+  await db
+    .prepare(
+      `INSERT OR IGNORE INTO billing_purchases
+         (payment_id, user_id, kind, subscription_id, product_id, amount, currency,
+          purchased_at, usage_baseline, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .bind(
+      fields.paymentId,
+      fields.userId,
+      fields.kind,
+      fields.subscriptionId ?? null,
+      fields.productId ?? null,
+      fields.amount ?? null,
+      fields.currency ?? null,
+      fields.purchasedAt,
+      fields.usageBaseline,
+      Date.now()
+    )
+    .run();
+}
+
+export async function getBillingPurchase(
+  db: D1Database,
+  paymentId: string
+): Promise<BillingPurchaseRow | null> {
+  const row = await db
+    .prepare(
+      `SELECT payment_id, user_id, kind, subscription_id, product_id, amount, currency,
+              purchased_at, usage_baseline, refund_id, refunded_at
+       FROM billing_purchases WHERE payment_id = ?`
+    )
+    .bind(paymentId)
+    .first<BillingPurchaseRow>();
+  return row ?? null;
+}
+
+export async function getLatestUnrefundedPlanPurchase(
+  db: D1Database,
+  userId: string
+): Promise<BillingPurchaseRow | null> {
+  const row = await db
+    .prepare(
+      `SELECT payment_id, user_id, kind, subscription_id, product_id, amount, currency,
+              purchased_at, usage_baseline, refund_id, refunded_at
+       FROM billing_purchases
+       WHERE user_id = ? AND kind IN ('monthly', 'yearly', 'lifetime')
+         AND refunded_at IS NULL
+       ORDER BY purchased_at DESC LIMIT 1`
+    )
+    .bind(userId)
+    .first<BillingPurchaseRow>();
+  return row ?? null;
+}
+
+export async function markPurchaseRefunded(
+  db: D1Database,
+  paymentId: string,
+  refundId: string,
+  refundedAt: number
+): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE billing_purchases
+       SET refund_id = ?, refunded_at = ?
+       WHERE payment_id = ? AND refunded_at IS NULL`
+    )
+    .bind(refundId, refundedAt, paymentId)
+    .run();
+}
+
+export async function getGenerationsSince(
+  db: D1Database,
+  userId: string,
+  purchasedAt: number,
+  baseline: number
+): Promise<number> {
+  const startMonth = monthKey(new Date(purchasedAt));
+  const row = await db
+    .prepare(
+      `SELECT COALESCE(SUM(ai_generations), 0) AS total
+       FROM usage_counters WHERE user_id = ? AND month >= ?`
+    )
+    .bind(userId, startMonth)
+    .first<{ total: number }>();
+  return Math.max(0, (row?.total ?? 0) - baseline);
+}
+
+export async function markSubscriptionRefunded(
+  db: D1Database,
+  userId: string
+): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE subscriptions
+       SET plan = 'free', status = 'refunded', current_period_end = NULL, updated_at = ?
+       WHERE user_id = ?`
+    )
+    .bind(Date.now(), userId)
+    .run();
+}
+
+export async function getTopupPurchaseByPayment(
+  db: D1Database,
+  paymentId: string
+): Promise<{ user_id: string; credits: number; pack_id: string } | null> {
+  const row = await db
+    .prepare(
+      "SELECT user_id, credits, pack_id FROM topup_purchases WHERE payment_id = ?"
+    )
+    .bind(paymentId)
+    .first<{ user_id: string; credits: number; pack_id: string }>();
+  return row ?? null;
+}
+
+export async function deductTopupCredits(
+  db: D1Database,
+  userId: string,
+  credits: number
+): Promise<void> {
+  if (credits <= 0) return;
+  await db
+    .prepare(
+      `UPDATE credit_balances
+       SET credits = MAX(0, credits - ?), updated_at = ?
+       WHERE user_id = ?`
+    )
+    .bind(credits, Date.now(), userId)
+    .run();
+}
+
+/**
+ * Claims a refund webhook for idempotent processing. Returns false when this
+ * refund or any prior refund for the same payment was already handled.
+ */
+export async function claimRefundEvent(
+  db: D1Database,
+  fields: {
+    refundId: string;
+    paymentId: string;
+    userId: string | null;
+    kind: string | null;
+  }
+): Promise<boolean> {
+  const existing = await db
+    .prepare(
+      `SELECT 1 FROM refund_events
+       WHERE refund_id = ? OR payment_id = ?
+       LIMIT 1`
+    )
+    .bind(fields.refundId, fields.paymentId)
+    .first();
+  if (existing) return false;
+  const result = await db
+    .prepare(
+      `INSERT OR IGNORE INTO refund_events
+         (refund_id, payment_id, user_id, kind, created_at)
+       VALUES (?, ?, ?, ?, ?)`
+    )
+    .bind(
+      fields.refundId,
+      fields.paymentId,
+      fields.userId,
+      fields.kind,
+      Date.now()
+    )
+    .run();
+  return Boolean(result.meta?.changes);
+}
 
 export async function getSubscriptionForUser(
   db: D1Database,
