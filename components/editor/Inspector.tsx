@@ -21,6 +21,7 @@ import {
   type Platform,
   type Slide,
   type SlideLayout,
+  type SlideStat,
   type TemplateId,
   type TextAlign,
 } from "@/lib/deck";
@@ -84,6 +85,7 @@ export function Inspector({
   const usesImage =
     slide.layout === "image" ||
     (slide.layout === "cover" && getTemplate(deck.templateId).coverHasImage);
+  const usesStats = Boolean(getTemplate(deck.templateId).usesStats);
 
   function setLayout(layout: SlideLayout) {
     if (layout === slide.layout) return;
@@ -116,6 +118,41 @@ export function Inspector({
   function removeBullet(i: number) {
     const bullets = (slide.bullets ?? []).filter((_, idx) => idx !== i);
     onPatchSlide({ bullets });
+  }
+
+  function patchStat(
+    stats: SlideStat[] | null | undefined,
+    i: number,
+    key: "label" | "value",
+    value: string
+  ): SlideStat[] {
+    const list = stats?.length
+      ? stats.map((s) => ({ ...s }))
+      : [{ label: "", value: "" }];
+    while (list.length <= i) list.push({ label: "", value: "" });
+    list[i] = { ...list[i], [key]: value };
+    return list;
+  }
+
+  function addStat(
+    stats: SlideStat[] | null | undefined,
+    label: string,
+    value: string
+  ): SlideStat[] {
+    const list = stats?.length ? stats.map((s) => ({ ...s })) : [];
+    if (list.length >= 12) return list;
+    list.push({ label, value });
+    return list;
+  }
+
+  function removeStat(
+    stats: SlideStat[] | null | undefined,
+    i: number
+  ): SlideStat[] {
+    const list = stats?.length
+      ? stats.filter((_, idx) => idx !== i).map((s) => ({ ...s }))
+      : [];
+    return list.length ? list : [];
   }
 
   return (
@@ -283,6 +320,68 @@ export function Inspector({
                   image={slide.image}
                   onChange={(image) => onPatchSlide({ image })}
                 />
+              </Section>
+            )}
+
+            {usesStats && (
+              <Section title="Stats / data">
+                <p className="mb-2 text-[11px] leading-snug text-app-faint">
+                  Set the numbers and labels the template shows. Leave a row empty to use its default.
+                </p>
+                <div className="flex flex-col gap-1.5">
+                  {(slide.stats && slide.stats.length ? slide.stats : [""]).map((_, i) => (
+                    <div key={i} className="flex items-center gap-1.5">
+                      <input
+                        className={inputCls}
+                        value={slide.stats?.[i]?.label ?? ""}
+                        placeholder={`Label ${i + 1}`}
+                        onChange={(e) =>
+                          onPatchSlide(
+                            { stats: patchStat(slide.stats, i, "label", e.target.value) },
+                            `stats:${slide.id}:${i}:label`
+                          )
+                        }
+                      />
+                      <input
+                        className={`${inputCls} w-24 shrink-0`}
+                        value={slide.stats?.[i]?.value ?? ""}
+                        placeholder="Value"
+                        onChange={(e) =>
+                          onPatchSlide(
+                            { stats: patchStat(slide.stats, i, "value", e.target.value) },
+                            `stats:${slide.id}:${i}:value`
+                          )
+                        }
+                      />
+                      {i > 0 && (
+                        <button
+                          type="button"
+                          title="Remove this stat"
+                          onClick={() =>
+                            onPatchSlide(
+                              { stats: removeStat(slide.stats, i) },
+                              `stats:${slide.id}:remove:${i}`
+                            )
+                          }
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-app-faint transition hover:bg-red-500/10 hover:text-red-500"
+                        >
+                          <X size={14} />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onPatchSlide({ stats: addStat(slide.stats, "Metric", "") })
+                    }
+                    disabled={(slide.stats?.length ?? 0) >= 12}
+                    className="mt-1 flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-app-border-strong px-3 py-1.5 text-[12px] font-semibold text-app-muted transition hover:border-app-faint hover:text-app-text disabled:opacity-40"
+                  >
+                    <Plus size={13} />
+                    Add stat
+                  </button>
+                </div>
               </Section>
             )}
           </div>

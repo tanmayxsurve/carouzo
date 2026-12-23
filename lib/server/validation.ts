@@ -37,6 +37,16 @@ export const slideSchema = z.object({
   body: z.string().max(4000).optional(),
   bullets: z.array(z.string().max(500)).max(20).optional(),
   quoteAuthor: z.string().max(160).optional(),
+  stats: z
+    .array(
+      z.object({
+        label: z.string().max(120),
+        value: z.string().max(80),
+      })
+    )
+    .max(12)
+    .nullable()
+    .optional(),
   image: z
     .object({
       src: z.string().min(1).max(4096),

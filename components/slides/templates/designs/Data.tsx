@@ -7,7 +7,7 @@ import {
   fitHeadline,
   hexA,
 } from "../../shared";
-import { getDimensions, stripMarkers } from "@/lib/deck";
+import { getDimensions, stripMarkers, type SlideStat } from "@/lib/deck";
 import {
   ArrowIcon,
   BarIcon,
@@ -36,16 +36,31 @@ function firstNumber(text?: string): string {
   return m ? m[1].replace(/\s+/g, "") : "";
 }
 
+/** Prefer a user-supplied stat value, else a fallback. */
+function statVal(stats: SlideStat[] | null | undefined, i: number, fb: string): string {
+  return stats?.[i]?.value?.trim() || fb;
+}
+function statLabel(stats: SlideStat[] | null | undefined, i: number, fb: string): string {
+  return stats?.[i]?.label?.trim() || fb;
+}
+function statNum(stats: SlideStat[] | null | undefined, i: number, fb: number): number {
+  const v = stats?.[i]?.value;
+  const n = v ? parseFloat(v.replace(/[,%×x+]/g, "")) : NaN;
+  return Number.isFinite(n) ? Math.round(n) : fb;
+}
+
 /* -------------------------------------------------------------------------- */
 /* 1. Big Numbers                                                             */
 /* -------------------------------------------------------------------------- */
 
 export function BigNumbers({ ctx }: DesignProps) {
   const { slide, deck, palette: p, fonts } = ctx;
+  const stats = slide.stats ?? [];
   const dims = getDimensions(deck.aspect);
   const square = dims.h <= 1080;
   const handle = displayHandle(deck.brand.handle);
-  const heroNum = firstNumber(slide.headline) || firstNumber(slide.body) || String(ctx.index + 1);
+  const heroNum = statVal(stats, 0, firstNumber(slide.headline) || firstNumber(slide.body) || String(ctx.index + 1));
+  const heroLabel = statLabel(stats, 1, "Data report");
   const decor = (
     <>
       <div style={{ position: "absolute", inset: 0, backgroundImage: `radial-gradient(${hexA(p.text, 0.09)} 1.5px, transparent 1.5px)`, backgroundSize: "34px 34px" }} />
@@ -65,7 +80,7 @@ export function BigNumbers({ ctx }: DesignProps) {
         <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", position: "relative" }}>
           <div style={{ position: "absolute", right: -10, top: "50%", transform: "translateY(-50%)", fontFamily: fonts.heading, fontWeight: 800, fontSize: `calc(${square ? 420 : 500} * 1px * var(--slide-fs, 1))`, lineHeight: 0.8, color: hexA(p.accent, 0.14), letterSpacing: "-0.06em", pointerEvents: "none" }}>{heroNum}</div>
           <div style={{ position: "relative" }}>
-            <div style={{ marginBottom: 24 }}>{label("Data report")}</div>
+            <div style={{ marginBottom: 24 }}>{label(heroLabel)}</div>
             {show(ctx, slide.kicker) && <Kicker ctx={ctx} style={{ marginBottom: 14 }} />}
             <T ctx={ctx} field="headline" hl={p.accent} placeholder="Your hook headline" style={{ fontFamily: fonts.heading, fontWeight: 800, fontSize: `calc(${fitHeadline(stripMarkers(slide.headline), square ? 92 : 108, 58, 26, 1.35)} * 1px * var(--slide-fs, 1))`, lineHeight: 1.02, letterSpacing: "-0.04em", color: p.text }} />
             <T ctx={ctx} field="body" hl={p.accent} placeholder="A short promise (optional)" style={{ marginTop: 28, fontSize: `calc(${square ? 30 : 34} * 1px * var(--slide-fs, 1))`, lineHeight: 1.48, color: p.muted, maxWidth: 760 }} />
@@ -131,8 +146,8 @@ export function BigNumbers({ ctx }: DesignProps) {
           <div style={{ position: "relative" }}>
             <ImageSlot ctx={ctx} style={{ height: imgHeight(dims, square, 380, 490), borderRadius: 22 }} />
             <div style={{ position: "absolute", left: 24, bottom: 24, background: p.bg, borderRadius: 16, padding: "16px 22px", border: `2px solid ${hexA(p.accent, 0.45)}`, boxShadow: "0 18px 40px -24px rgba(0,0,0,0.6)" }}>
-              <div style={{ fontFamily: fonts.heading, fontWeight: 800, fontSize: `calc(${46} * 1px * var(--slide-fs, 1))`, lineHeight: 1, color: p.accent }}>{firstNumber(slide.headline) || "2×"}</div>
-              <div style={{ fontSize: `calc(${18} * 1px * var(--slide-fs, 1))`, fontWeight: 600, color: p.muted, marginTop: 2 }}>more replies</div>
+              <div style={{ fontFamily: fonts.heading, fontWeight: 800, fontSize: `calc(${46} * 1px * var(--slide-fs, 1))`, lineHeight: 1, color: p.accent }}>{statVal(stats, 0, firstNumber(slide.headline) || "2×")}</div>
+              <div style={{ fontSize: `calc(${18} * 1px * var(--slide-fs, 1))`, fontWeight: 600, color: p.muted, marginTop: 2 }}>{statLabel(stats, 1, "more replies")}</div>
             </div>
           </div>
           {show(ctx, slide.kicker) && <Kicker ctx={ctx} style={{ marginTop: 28, marginBottom: 10 }} />}
@@ -183,6 +198,7 @@ export function BigNumbers({ ctx }: DesignProps) {
 
 export function StatCards({ ctx }: DesignProps) {
   const { slide, deck, palette: p, fonts } = ctx;
+  const stats = slide.stats ?? [];
   const dims = getDimensions(deck.aspect);
   const square = dims.h <= 1080;
   const handle = displayHandle(deck.brand.handle);
@@ -212,7 +228,7 @@ export function StatCards({ ctx }: DesignProps) {
         {header}
         <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 30 }}>
-            {tile("Templates", "30", true)}{tile("Categories", "10")}{tile("Formats", "04")}
+            {tile(statLabel(stats, 0, "Templates"), statVal(stats, 0, "30"), true)}{tile(statLabel(stats, 1, "Categories"), statVal(stats, 1, "10"))}{tile(statLabel(stats, 2, "Formats"), statVal(stats, 2, "04"))}
           </div>
           {show(ctx, slide.kicker) && <Kicker ctx={ctx} style={{ marginBottom: 12 }} />}
           <T ctx={ctx} field="headline" hl={p.accent} placeholder="Your hook headline" style={{ fontFamily: fonts.heading, fontWeight: 800, fontSize: `calc(${fitHeadline(stripMarkers(slide.headline), square ? 86 : 100, 56, 26, 1.35)} * 1px * var(--slide-fs, 1))`, lineHeight: 1.03, letterSpacing: "-0.035em", color: p.text }} />
@@ -260,7 +276,7 @@ export function StatCards({ ctx }: DesignProps) {
         <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 18 }}>
             <div style={{ background: p.surface, borderRadius: 20, padding: "18px 20px", border: `2px solid ${hexA(p.text, 0.08)}` }}><div style={{ fontSize: `calc(${19} * 1px * var(--slide-fs, 1))`, fontWeight: 700, color: p.muted, marginBottom: 10 }}>Weekly trend</div>{chart(92)}</div>
-            <div style={{ background: p.accent, color: p.accentText, borderRadius: 20, padding: "18px 20px" }}><div style={{ fontSize: `calc(${19} * 1px * var(--slide-fs, 1))`, fontWeight: 700, opacity: 0.85, marginBottom: 8 }}>{stripMarkers(slide.kicker ?? "") || "Metric"}</div><div style={{ fontFamily: fonts.heading, fontWeight: 800, fontSize: `calc(${62} * 1px * var(--slide-fs, 1))`, lineHeight: 1 }}>{firstNumber(slide.headline) || "05"}</div><div style={{ fontSize: `calc(${18} * 1px * var(--slide-fs, 1))`, fontWeight: 600, opacity: 0.82, marginTop: 4 }}>in focus</div></div>
+            <div style={{ background: p.accent, color: p.accentText, borderRadius: 20, padding: "18px 20px" }}><div style={{ fontSize: `calc(${19} * 1px * var(--slide-fs, 1))`, fontWeight: 700, opacity: 0.85, marginBottom: 8 }}>{statLabel(stats, 0, stripMarkers(slide.kicker ?? "") || "Metric")}</div><div style={{ fontFamily: fonts.heading, fontWeight: 800, fontSize: `calc(${62} * 1px * var(--slide-fs, 1))`, lineHeight: 1 }}>{statVal(stats, 0, firstNumber(slide.headline) || "05")}</div><div style={{ fontSize: `calc(${18} * 1px * var(--slide-fs, 1))`, fontWeight: 600, opacity: 0.82, marginTop: 4 }}>in focus</div></div>
           </div>
           <div style={{ background: p.bg, borderRadius: 24, padding: square ? "32px 32px" : "40px 38px", border: `2px solid ${hexA(p.text, 0.1)}` }}>
             {show(ctx, slide.kicker) && <Kicker ctx={ctx} style={{ marginBottom: 10 }} />}
@@ -279,7 +295,7 @@ export function StatCards({ ctx }: DesignProps) {
         <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
           <div style={{ position: "relative", background: p.surface, borderRadius: 26, padding: 14, border: `2px solid ${hexA(p.text, 0.1)}` }}>
             <ImageSlot ctx={ctx} style={{ height: imgHeight(dims, square, 360, 460), borderRadius: 18 }} />
-            <div style={{ position: "absolute", right: 28, bottom: 28, background: p.accent, color: p.accentText, borderRadius: 16, padding: "14px 18px" }}><div style={{ fontSize: `calc(${17} * 1px * var(--slide-fs, 1))`, fontWeight: 700, opacity: 0.85 }}>Saves</div><div style={{ fontFamily: fonts.heading, fontWeight: 800, fontSize: `calc(${38} * 1px * var(--slide-fs, 1))`, lineHeight: 1 }}>{firstNumber(slide.headline) || "+84%"}</div></div>
+            <div style={{ position: "absolute", right: 28, bottom: 28, background: p.accent, color: p.accentText, borderRadius: 16, padding: "14px 18px" }}><div style={{ fontSize: `calc(${17} * 1px * var(--slide-fs, 1))`, fontWeight: 700, opacity: 0.85 }}>Saves</div><div style={{ fontFamily: fonts.heading, fontWeight: 800, fontSize: `calc(${38} * 1px * var(--slide-fs, 1))`, lineHeight: 1 }}>{statVal(stats, 0, firstNumber(slide.headline) || "+84%")}</div></div>
           </div>
           {show(ctx, slide.kicker) && <Kicker ctx={ctx} style={{ marginTop: 26, marginBottom: 10 }} />}
           <T ctx={ctx} field="headline" hl={p.accent} placeholder="Caption headline" style={{ fontFamily: fonts.heading, fontWeight: 800, fontSize: `calc(${fitHeadline(stripMarkers(slide.headline), square ? 58 : 68, 42, 26, 1.25)} * 1px * var(--slide-fs, 1))`, lineHeight: 1.07, letterSpacing: "-0.03em", color: p.text }} />
@@ -329,10 +345,12 @@ export function StatCards({ ctx }: DesignProps) {
 
 export function SurveyReport({ ctx }: DesignProps) {
   const { slide, deck, palette: p, fonts } = ctx;
+  const stats = slide.stats ?? [];
   const dims = getDimensions(deck.aspect);
   const square = dims.h <= 1080;
   const handle = displayHandle(deck.brand.handle);
-  const heroNum = firstNumber(slide.headline) || firstNumber(slide.body) || "84%";
+  const heroNum = statVal(stats, 0, firstNumber(slide.headline) || firstNumber(slide.body) || "84%");
+  const heroCaption = statLabel(stats, 0, "of creators agree");
   const decor = (
     <>
       <LineGrid color={hexA(p.text, 0.04)} size={84} />
@@ -369,7 +387,7 @@ export function SurveyReport({ ctx }: DesignProps) {
             {handle && <span style={{ background: p.text, color: p.bg, padding: "12px 24px", borderRadius: 6, fontWeight: 700, fontSize: `calc(${26} * 1px * var(--slide-fs, 1))` }}>{handle}</span>}
             <Swipe ctx={ctx} />
           </div>
-          <div style={{ marginTop: 32 }}>{barRow("Saves on slides 2–4", 84)}</div>
+          <div style={{ marginTop: 32 }}>{barRow(statLabel(stats, 1, "Saves on slides 2–4"), statNum(stats, 1, 84))}</div>
         </div>
       </Stage>
     );
@@ -414,7 +432,7 @@ export function SurveyReport({ ctx }: DesignProps) {
             <span style={{ fontFamily: fonts.heading, fontWeight: 700, fontSize: `calc(${square ? 170 : 210} * 1px * var(--slide-fs, 1))`, lineHeight: 0.82, color: p.accent, letterSpacing: "-0.04em" }}>{heroNum}</span>
             <div style={{ paddingBottom: 18 }}>
               <div style={{ width: 70, height: 4, background: p.text, marginBottom: 10 }} />
-              <div style={{ fontSize: `calc(${21} * 1px * var(--slide-fs, 1))`, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: p.muted }}>of creators agree</div>
+              <div style={{ fontSize: `calc(${21} * 1px * var(--slide-fs, 1))`, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: p.muted }}>{heroCaption}</div>
             </div>
           </div>
           {show(ctx, slide.kicker) && <Kicker ctx={ctx} style={{ marginBottom: 12, letterSpacing: "0.16em" }} />}
@@ -435,7 +453,7 @@ export function SurveyReport({ ctx }: DesignProps) {
             <ImageSlot ctx={ctx} style={{ height: imgHeight(dims, square, 380, 480), borderRadius: 10 }} />
             <div style={{ background: p.surface, borderRadius: 10, padding: "20px 18px", border: `2px solid ${hexA(p.text, 0.1)}`, display: "flex", flexDirection: "column", justifyContent: "center" }}>
               <div style={{ fontSize: `calc(${19} * 1px * var(--slide-fs, 1))`, fontWeight: 800, letterSpacing: "0.1em", textTransform: "uppercase", color: p.accent, marginBottom: 14 }}>Snapshot</div>
-              {barRow("Visual slides", 78, p.accent)}{barRow("Text only", 46, hexA(p.text, 0.4))}
+              {barRow(statLabel(stats, 1, "Visual slides"), statNum(stats, 1, 78), p.accent)}{barRow(statLabel(stats, 2, "Text only"), statNum(stats, 2, 46), hexA(p.text, 0.4))}
             </div>
           </div>
           <T ctx={ctx} field="headline" hl={p.accent} placeholder="Caption headline" style={{ marginTop: 26, fontFamily: fonts.heading, fontWeight: 700, fontSize: `calc(${fitHeadline(stripMarkers(slide.headline), square ? 56 : 66, 42, 26, 1.25)} * 1px * var(--slide-fs, 1))`, lineHeight: 1.08, letterSpacing: "-0.02em", color: p.text }} />

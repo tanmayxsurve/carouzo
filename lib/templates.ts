@@ -113,6 +113,8 @@ export type TemplateDef = {
   defaultPaletteId: string;
   defaultFontPairId: string;
   coverHasImage: boolean;
+  /** Data templates show an editable label/value "Stats" panel per slide. */
+  usesStats?: boolean;
 };
 
 export const TEMPLATES: TemplateDef[] = [
@@ -348,6 +350,7 @@ export const TEMPLATES: TemplateDef[] = [
     defaultPaletteId: "midnight",
     defaultFontPairId: "modern",
     coverHasImage: false,
+    usesStats: true,
   },
   {
     id: "stat-cards",
@@ -358,6 +361,7 @@ export const TEMPLATES: TemplateDef[] = [
     defaultPaletteId: "paper",
     defaultFontPairId: "tech",
     coverHasImage: false,
+    usesStats: true,
   },
   {
     id: "survey-report",
@@ -368,6 +372,7 @@ export const TEMPLATES: TemplateDef[] = [
     defaultPaletteId: "cream",
     defaultFontPairId: "editorial",
     coverHasImage: false,
+    usesStats: true,
   },
 
   // ----------------------------------------------------- Educational explainer (2)

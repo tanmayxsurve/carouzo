@@ -31,6 +31,14 @@ export type Slide = {
   bullets?: string[];
   quoteAuthor?: string;
   image?: SlideImage | null;
+  /** Optional data/metric pairs used by data templates (big-numbers,
+   *  stat-cards, survey-report). Falls back to the template's defaults. */
+  stats?: SlideStat[] | null;
+};
+
+export type SlideStat = {
+  label: string;
+  value: string;
 };
 
 export type Palette = {
