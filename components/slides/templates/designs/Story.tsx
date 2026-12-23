@@ -320,7 +320,6 @@ export function JourneyNotes({ ctx }: DesignProps) {
   const paper = (
     <>
       <div style={{ position: "absolute", inset: 0, backgroundImage: `repeating-linear-gradient(0deg, transparent 0px, transparent 61px, ${hexA(p.text, 0.075)} 61px, ${hexA(p.text, 0.075)} 63px)` }} />
-      <div style={{ position: "absolute", left: 86, top: 0, bottom: 0, width: 3, background: hexA(p.accent, 0.35) }} />
       <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 22, background: hexA(p.text, 0.04) }} />
     </>
   );
