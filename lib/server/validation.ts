@@ -62,6 +62,8 @@ export const deckSchema = z
     paletteId: z.string().min(1).max(80),
     palette: paletteSchema,
     fontPairId: z.string().min(1).max(80),
+    textSize: z.enum(["sm", "md", "lg"]).optional(),
+    textAlign: z.enum(["left", "center", "right"]).optional(),
     brand: brandSchema,
     slides: z.array(slideSchema).min(1).max(20),
     createdAt: z.number().int(),

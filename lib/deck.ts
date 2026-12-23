@@ -104,6 +104,9 @@ export type Deck = {
   fontPairId: string;
   brand: Brand;
   slides: Slide[];
+  /** Optional per-deck typography overrides. Older decks omit these. */
+  textSize?: TextSize;
+  textAlign?: TextAlign;
   createdAt: number;
   updatedAt: number;
   /** Opt-in public share link (/c/<id>). Defaults to private. */
@@ -332,6 +335,12 @@ export const FONT_STACKS: Record<string, string> = {
   inter: "var(--font-inter), 'Helvetica Neue', Arial, sans-serif",
   playfair: "var(--font-playfair), Georgia, 'Times New Roman', serif",
   grotesk: "var(--font-grotesk), 'Helvetica Neue', Arial, sans-serif",
+  oswald: "var(--font-oswald), 'Arial Narrow', sans-serif",
+  anton: "var(--font-anton), Impact, sans-serif",
+  poppins: "var(--font-poppins), 'Helvetica Neue', Arial, sans-serif",
+  dmSerif: "var(--font-dm-serif), Georgia, 'Times New Roman', serif",
+  mono: "var(--font-mono), ui-monospace, 'SFMono-Regular', Menlo, monospace",
+  caveat: "var(--font-caveat), 'Comic Sans MS', cursive",
 };
 
 export const FONT_PAIRS: {
@@ -344,7 +353,26 @@ export const FONT_PAIRS: {
   { id: "editorial", name: "Editorial", heading: "playfair", body: "inter" },
   { id: "tech", name: "Tech", heading: "grotesk", body: "inter" },
   { id: "statement", name: "Statement", heading: "playfair", body: "jakarta" },
+  { id: "geometric", name: "Geometric", heading: "poppins", body: "inter" },
+  { id: "condensed", name: "Condensed", heading: "oswald", body: "inter" },
+  { id: "display", name: "Display", heading: "anton", body: "inter" },
+  { id: "luxe", name: "Luxe", heading: "dmSerif", body: "jakarta" },
+  { id: "mono", name: "Mono", heading: "mono", body: "inter" },
+  { id: "handwritten", name: "Handwritten", heading: "caveat", body: "jakarta" },
 ];
+
+export type TextSize = "sm" | "md" | "lg";
+export type TextAlign = "left" | "center" | "right";
+
+export const TEXT_SIZES: { id: TextSize; label: string; scale: number }[] = [
+  { id: "sm", label: "Small", scale: 0.9 },
+  { id: "md", label: "Medium", scale: 1 },
+  { id: "lg", label: "Large", scale: 1.12 },
+];
+
+export function getTextScale(textSize?: TextSize): number {
+  return TEXT_SIZES.find((t) => t.id === textSize)?.scale ?? 1;
+}
 
 export function getFonts(fontPairId: string): { heading: string; body: string } {
   const pair = FONT_PAIRS.find((p) => p.id === fontPairId) ?? FONT_PAIRS[0];

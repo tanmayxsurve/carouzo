@@ -9,6 +9,7 @@ import {
   PALETTES,
   PALETTE_KEYS,
   PLATFORMS,
+  TEXT_SIZES,
   getDefaultAspect,
   getDimensions,
   getFormatLabel,
@@ -21,6 +22,8 @@ import {
   type Slide,
   type SlideLayout,
   type TemplateId,
+  type TextAlign,
+  type TextSize,
 } from "@/lib/deck";
 import {
   TEMPLATE_CATEGORIES,
@@ -460,6 +463,58 @@ export function Inspector({
               </div>
             </Section>
 
+            <Section title="Typography">
+              <div className="flex flex-col gap-3">
+                <div>
+                  <p className="mb-1.5 text-[11px] font-medium text-app-muted">Text size</p>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {TEXT_SIZES.map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => onDeckPatch({ textSize: s.id })}
+                        className={`rounded-lg px-2 py-1.5 text-[12px] font-semibold transition ${
+                          (deck.textSize ?? "md") === s.id
+                            ? "bg-app-ink text-app-ink-fg"
+                            : "border border-app-border bg-app-panel text-app-muted hover:bg-app-hover hover:text-app-text"
+                        }`}
+                      >
+                        {s.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <p className="mb-1.5 text-[11px] font-medium text-app-muted">Text alignment</p>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(["left", "center", "right"] as TextAlign[]).map((a) => {
+                      const active = (deck.textAlign ?? "left") === a;
+                      return (
+                        <button
+                          key={a}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => onDeckPatch({ textAlign: a })}
+                          className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[12px] capitalize transition ${
+                            active
+                              ? "bg-app-ink text-app-ink-fg"
+                              : "border border-app-border bg-app-panel text-app-muted hover:bg-app-hover hover:text-app-text"
+                          }`}
+                        >
+                          <AlignIcon align={a} />
+                          {a}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <p className="text-[11px] leading-snug text-app-faint">
+                  These apply to the whole carousel and scale the text (not the
+                  layout) for the slide you export.
+                </p>
+              </div>
+            </Section>
+
             <Section title="Fonts">
               <div className="flex flex-col gap-1.5">
                 {FONT_PAIRS.map((pair) => {
@@ -612,6 +667,19 @@ export function Inspector({
         )}
       </div>
     </div>
+  );
+}
+
+function AlignIcon({ align }: { align: TextAlign }) {
+  const x = { left: 2, center: 6, right: 14 }[align];
+  const w = { left: 20, center: 12, right: 8 }[align];
+  return (
+    <svg width={14} height={14} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+      <rect x={x} y="4" width={18} height="2.6" rx="1.3" transform={`translate(${4 - x} 0)`} opacity="0" />
+      <rect x={x} y="4" width={18} height="2.6" rx="1.3" />
+      <rect x={x} y="10" width={w + 4} height="2.6" rx="1.3" />
+      <rect x={x} y="16" width={w} height="2.6" rx="1.3" />
+    </svg>
   );
 }
 

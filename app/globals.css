@@ -8,6 +8,12 @@
   --font-jakarta: "Plus Jakarta Sans Variable", "Helvetica Neue", Arial, sans-serif;
   --font-playfair: "Playfair Display", Georgia, "Times New Roman", serif;
   --font-grotesk: "Space Grotesk Variable", "Helvetica Neue", Arial, sans-serif;
+  --font-oswald: "Oswald", "Arial Narrow", sans-serif;
+  --font-anton: "Anton", "Impact", sans-serif;
+  --font-poppins: "Poppins", "Helvetica Neue", Arial, sans-serif;
+  --font-dm-serif: "DM Serif Display", Georgia, "Times New Roman", serif;
+  --font-mono: "Space Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-caveat: "Caveat Variable", "Comic Sans MS", cursive;
 }
 
 @theme inline {
@@ -15,6 +21,12 @@
   --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-playfair), Georgia, serif;
   --font-grotesk: var(--font-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-oswald: var(--font-oswald), "Arial Narrow", sans-serif;
+  --font-anton: var(--font-anton), "Arial Narrow", sans-serif;
+  --font-poppins: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-dm-serif: var(--font-dm-serif), Georgia, serif;
+  --font-mono: var(--font-mono), ui-monospace, monospace;
+  --font-caveat: var(--font-caveat), "Comic Sans MS", cursive;
 
   --color-ink-950: #090a0d;
   --color-ink-900: #0e1014;

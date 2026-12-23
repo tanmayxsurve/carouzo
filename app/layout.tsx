@@ -15,6 +15,18 @@ import "@fontsource/playfair-display/700.css";
 import "@fontsource/playfair-display/700-italic.css";
 import "@fontsource/playfair-display/800.css";
 import "@fontsource/playfair-display/800-italic.css";
+import "@fontsource/oswald/500.css";
+import "@fontsource/oswald/600.css";
+import "@fontsource/oswald/700.css";
+import "@fontsource/anton/400.css";
+import "@fontsource/poppins/400.css";
+import "@fontsource/poppins/500.css";
+import "@fontsource/poppins/600.css";
+import "@fontsource/dm-serif-display/400.css";
+import "@fontsource/space-mono/400.css";
+import "@fontsource/space-mono/700.css";
+import "@fontsource/caveat/500.css";
+import "@fontsource/caveat/600.css";
 import "./globals.css";
 
 // Read auth config per request so Cloudflare vars/secrets work at runtime.

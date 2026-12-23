@@ -1,6 +1,7 @@
 "use client";
 
-import { getDimensions, getFonts, type Deck, type Slide } from "@/lib/deck";
+import type { CSSProperties } from "react";
+import { getDimensions, getFonts, getTextScale, type Deck, type Slide } from "@/lib/deck";
 import { getTemplate } from "@/lib/templates";
 import type { EditableField, SlideCtx } from "./shared";
 import { CarouselTemplate } from "./templates/CarouselTemplate";
@@ -23,6 +24,8 @@ export function SlideCanvas({
   const { w, h } = getDimensions(deck.aspect);
   const fonts = getFonts(deck.fontPairId);
   const template = getTemplate(deck.templateId);
+  const textScale = getTextScale(deck.textSize);
+  const textAlign = deck.textAlign ?? "left";
   const ctx: SlideCtx = {
     slide,
     deck,
@@ -46,7 +49,9 @@ export function SlideCanvas({
         fontFamily: fonts.body,
         userSelect: editable ? "text" : "none",
         WebkitFontSmoothing: "antialiased",
-      }}
+        "--slide-fs": String(textScale),
+        textAlign,
+      } as CSSProperties}
     >
       <CarouselTemplate ctx={ctx} template={template} />
     </div>
