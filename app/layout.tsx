@@ -55,7 +55,7 @@ const SOFTWARE_SCHEMA = {
   offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
   featureList: [
     "AI carousel generation",
-    "7 templates",
+    "30 templates across 10 categories",
     "8 palettes + custom colours",
     "Brand kit",
     "Formats for Instagram, TikTok, LinkedIn, Facebook, Threads & Pinterest",

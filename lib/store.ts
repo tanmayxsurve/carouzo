@@ -3,6 +3,11 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { DEFAULT_BRAND, type Brand, type Deck } from "./deck";
+import { normalizeTemplateId } from "./templates";
+
+function normalizeDeck(deck: Deck): Deck {
+  return { ...deck, templateId: normalizeTemplateId(deck.templateId) };
+}
 
 const MAX_HISTORY = 60;
 
@@ -54,7 +59,9 @@ export const useDeckStore = create<DeckStore>()(
 
       hydrateCloud: (decks, defaultBrand) =>
         set((s) => ({
-          decks: Object.fromEntries(decks.map((d) => [d.id, d])),
+          decks: Object.fromEntries(
+            decks.map((d) => [d.id, normalizeDeck(d)])
+          ),
           defaultBrand: { ...DEFAULT_BRAND, ...defaultBrand },
           hydrated: true,
           activeId: s.activeId,
@@ -76,7 +83,7 @@ export const useDeckStore = create<DeckStore>()(
 
       putDeck: (deck) =>
         set((s) => ({
-          decks: { ...s.decks, [deck.id]: deck },
+          decks: { ...s.decks, [deck.id]: normalizeDeck(deck) },
         })),
 
       mutate: (id, recipe, historyKey) =>
@@ -184,6 +191,15 @@ export const useDeckStore = create<DeckStore>()(
         decks: s.decks,
         defaultBrand: s.defaultBrand,
       }),
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<DeckStore>;
+        const decks = p.decks
+          ? Object.fromEntries(
+              Object.entries(p.decks).map(([id, d]) => [id, normalizeDeck(d)])
+            )
+          : current.decks;
+        return { ...current, ...p, decks };
+      },
       onRehydrateStorage: () => (state, error) => {
         if (error) {
           console.error("Failed to load saved decks", error);

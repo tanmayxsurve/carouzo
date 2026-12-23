@@ -250,14 +250,20 @@ export async function POST(req: Request) {
     // Fetch fresh stock photos for image slides (in parallel). Slide 1 and the
     // last slide are forced to cover/cta by normalizeGenerated, so only
     // middle slides can end up as "image".
+    const coverUsesImage = getTemplate(deck.templateId).coverHasImage;
     const images: Record<number, SlideImage | null> = {};
     const imageIndexes = raw.slides
-      .map((s, i) => (s.layout === "image" && i > 0 && i < raw.slides.length - 1 ? i : -1))
+      .map((s, i) =>
+        (s.layout === "image" && i > 0 && i < raw.slides.length - 1) ||
+        (i === 0 && coverUsesImage)
+          ? i
+          : -1
+      )
       .filter((i) => i >= 0);
     await Promise.all(
       imageIndexes.map(async (i) => {
         const orig = originalSlides[i];
-        if (orig?.layout === "image" && orig.image && isCustomImage(orig.image.src)) {
+        if (orig?.image && isCustomImage(orig.image.src)) {
           images[i] = orig.image;
           return;
         }

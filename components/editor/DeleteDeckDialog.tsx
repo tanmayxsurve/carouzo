@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Trash2 } from "lucide-react";
 import { type Deck } from "@/lib/deck";
-import { TEMPLATES } from "@/lib/templates";
+import { getTemplate } from "@/lib/templates";
 import { PALETTES } from "@/lib/deck";
 
 /**
@@ -38,7 +38,7 @@ export function DeleteDeckDialog({
 
   if (!deck) return null;
 
-  const template = TEMPLATES.find((t) => t.id === deck.templateId);
+  const template = getTemplate(deck.templateId);
   const palette = PALETTES.find((p) => p.id === deck.paletteId);
 
   return (

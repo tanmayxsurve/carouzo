@@ -18,7 +18,13 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { AuthNav } from "@/components/AuthControls";
 import { useAppConfig } from "@/components/AppConfig";
 import { SlideCanvas } from "@/components/slides/SlideCanvas";
-import { TEMPLATES, buildSampleDeck } from "@/lib/templates";
+import {
+  TEMPLATE_CATEGORIES,
+  buildSampleDeck,
+  getCategory,
+  getTemplatesByCategory,
+  type TemplateCategoryId,
+} from "@/lib/templates";
 import { getDimensions, type Deck, type TemplateId } from "@/lib/deck";
 
 function SlideThumb({
@@ -82,8 +88,8 @@ const FEATURES = [
   },
   {
     icon: LayoutTemplate,
-    title: "7 templates, 6 layouts",
-    body: "Bold, Editorial, Listicle, Minimal, Aurora, Brutalist and Overlay — each with cover, text, list, image, quote and CTA layouts.",
+    title: "30 templates across 10 categories",
+    body: "Listicles, how-tos, stories, comparisons, case studies, product launches, data, explainers, quotes and lead magnets — each with cover, text, list, image, quote and CTA layouts.",
   },
   {
     icon: PencilLine,
@@ -111,14 +117,19 @@ export function Landing() {
   const router = useRouter();
   const { authEnabled } = useAppConfig();
   const [idea, setIdea] = useState("");
-  const sample = useMemo(() => buildSampleDeck("bold"), []);
+  const [templateCategory, setTemplateCategory] =
+    useState<TemplateCategoryId>("listicle");
+  const sample = useMemo(() => buildSampleDeck("tips-checklist"), []);
+  const categoryTemplates = useMemo(
+    () => getTemplatesByCategory(templateCategory),
+    [templateCategory]
+  );
   const templateDecks = useMemo(
     () =>
-      Object.fromEntries(TEMPLATES.map((t) => [t.id, buildSampleDeck(t.id)])) as Record<
-        TemplateId,
-        Deck
-      >,
-    []
+      Object.fromEntries(
+        categoryTemplates.map((t) => [t.id, buildSampleDeck(t.id)])
+      ) as Record<TemplateId, Deck>,
+    [categoryTemplates]
   );
 
   function start(e?: React.FormEvent) {
@@ -325,19 +336,51 @@ export function Landing() {
                 Pick a look. The AI fills it in.
               </h2>
               <p className="mt-3 text-[15px] leading-relaxed text-app-muted">
-                Each template ships with six layouts — cover, text, list,
-                image, quote and CTA — so your carousel has rhythm instead of
-                ten identical slides.
+                30 templates across 10 categories — from listicles and how-tos to
+                case studies, data and lead magnets. Each one ships with six
+                layouts: cover, text, list, image, quote and CTA.
               </p>
             </div>
           </div>
-          <div className="mt-12 flex flex-wrap justify-center gap-5">
-            {TEMPLATES.map((t) => (
+          <div className="mt-8 flex flex-wrap gap-2">
+            {TEMPLATE_CATEGORIES.map((c) => {
+              const active = templateCategory === c.id;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  title={c.blurb}
+                  onClick={() => setTemplateCategory(c.id)}
+                  className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[12.5px] font-semibold transition ${
+                    active
+                      ? "border-app-ink bg-app-ink text-app-ink-fg"
+                      : "border-app-border bg-app-panel text-app-muted hover:border-app-faint hover:text-app-text"
+                  }`}
+                >
+                  {c.name}
+                  <span
+                    className={`rounded-full px-1.5 text-[10.5px] ${
+                      active
+                        ? "bg-app-ink-fg/15 text-app-ink-fg"
+                        : "bg-app-soft text-app-faint"
+                    }`}
+                  >
+                    {getTemplatesByCategory(c.id).length}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-4 text-[13.5px] text-app-muted">
+            {getCategory(templateCategory).blurb}
+          </p>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {categoryTemplates.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => openTemplate(t.id)}
-                className="group w-full rounded-3xl border border-app-border bg-app-card p-4 text-left transition hover:border-app-highlight/50 hover:bg-app-hover sm:w-[calc(50%-10px)] lg:w-[calc(25%-15px)]"
+                className="group rounded-3xl border border-app-border bg-app-card p-4 text-left transition hover:border-app-highlight/50 hover:bg-app-hover"
               >
                 <div className="overflow-hidden rounded-2xl">
                   <SlideThumb

@@ -49,13 +49,46 @@ export type Brand = {
 };
 
 export const TEMPLATE_IDS = [
-  "bold",
-  "editorial",
-  "listicle",
-  "minimal",
-  "aurora",
-  "brutalist",
-  "overlay",
+  // Listicle / tips
+  "tips-checklist",
+  "tips-numbered",
+  "tips-toolbox",
+  "tips-mistakes",
+  "tips-quick",
+  // How-to / step-by-step
+  "howto-steps",
+  "howto-playbook",
+  "howto-checklist",
+  "howto-framework",
+  // Story / personal journey
+  "story-founder",
+  "story-timeline",
+  "story-notebook",
+  // Myths vs facts / comparison
+  "myth-fact",
+  "versus",
+  "before-after",
+  // Case study / results
+  "case-study-report",
+  "case-results",
+  "build-in-public",
+  // Product / feature showcase
+  "product-launch",
+  "product-features",
+  "product-offer",
+  // Data / stats
+  "big-numbers",
+  "stat-cards",
+  "survey-report",
+  // Educational explainer
+  "explainer",
+  "deep-dive",
+  // Quote / thought leadership
+  "quote-spotlight",
+  "hot-take",
+  // Lead magnet / CTA
+  "lead-magnet",
+  "newsletter-push",
 ] as const;
 
 export type TemplateId = (typeof TEMPLATE_IDS)[number];

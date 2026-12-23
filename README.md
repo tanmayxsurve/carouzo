@@ -7,7 +7,7 @@ Built with Next.js 15 (App Router), TypeScript, Tailwind CSS v4, Zustand, Google
 ## What's included
 
 - **AI generation** — from a **topic**, **pasted text**, or a **blog/article link** (safely fetched & extracted server-side) → structured carousel (cover, text, list, image, quote, CTA slides) via Gemini with a strict JSON schema and Zod validation.
-- **7 templates** — Bold Statement, Editorial, Listicle, Minimal Card, Aurora, Brutalist and Photo Overlay — each with cover, text, list, image, quote and CTA layouts, in 4:5 (1080×1350), 1:1 (1080×1080), 9:16 (1080×1920) and 2:3 (1080×1620) with platform-specific formats for Instagram, TikTok, LinkedIn, Facebook, Threads and Pinterest.
+- **30 category-based templates** — Listicle / tips, How-to / step-by-step, Story / personal journey, Myths vs facts / comparison, Case study / results, Product / feature showcase, Data / stats, Educational explainer, Quote / thought leadership and Lead magnet / CTA — each with cover, text, list, image, quote and CTA layouts, in 4:5 (1080×1350), 1:1 (1080×1080), 9:16 (1080×1920) and 2:3 (1080×1620) with platform-specific formats for Instagram, TikTok, LinkedIn, Facebook, Threads and Pinterest.
 - **8 palettes + custom colours + 4 font pairs** — switching template applies its defaults; every slide follows token changes instantly.
 - **Light and dark mode** — app-wide theme toggle on the landing page, generate screen and editor. Defaults to your system preference, remembers your choice in `localStorage`, and avoids a flash on load.
 - **Visual editor** — slide thumbnails (add, duplicate, delete, reorder), click-to-edit text right on the canvas, `*asterisks*` for accent highlights, layout switching, bullet editing.
@@ -126,7 +126,7 @@ components/
   editor/                      Editor shell, slide list, canvas stage, inspector,
                                image picker, preview modal, generate form
   slides/SlideCanvas.tsx       Dispatches to a template renderer at fixed canvas size
-  slides/templates/            Bold, Editorial, Listicle, Minimal, Aurora, Brutalist, Overlay
+  slides/templates/            Category-driven renderers (cards, numbered, bold, compare, steps, editorial, data, quote, CTA)
   slides/shared.tsx            Editable text, highlight parsing, image slots, brand mark
   ThemeToggle.tsx              Light/dark switch persisted to localStorage
 lib/
@@ -156,7 +156,7 @@ Key design choices:
 - **Slides are HTML/CSS, not images.** The LLM returns structured slide JSON; templates render it with fixed pixel dimensions 1080px wide, scaled in the editor with `transform: scale()`. Text stays crisp and editable, and exports are deterministic.
 - **Inline editing** uses `contentEditable` fields that round-trip to `*highlight*` markup, so previews/exports show coloured spans while editing stays WYSIWYG.
 - **Export** mounts each slide offscreen at full resolution, waits for fonts and images, captures a PNG with `modern-screenshot` (CORS-enabled for stock photos), then zips the PNGs or embeds them into a jsPDF document (one page per slide).
-- **AI output is normalised** before it reaches the editor: first slide is forced to `cover`, last to `cta`, stray middle covers/CTAs become `text`, bullets are cleaned and padded, and stock photos are attached to image slides (and Editorial/Photo Overlay covers).
+- **AI output is normalised** before it reaches the editor: first slide is forced to `cover`, last to `cta`, stray middle covers/CTAs become `text`, bullets are cleaned and padded, and stock photos are attached to image slides (and photo-cover templates such as Founder Story and Case Study).
 - **UI theming** uses CSS custom properties exposed to Tailwind v4 (`bg-app-panel`, `text-app-muted`, …) with a `.dark` class on `<html>`. Slide canvases keep their own palettes so exported posts look identical in either mode.
 
 ## Scripts
@@ -178,5 +178,5 @@ npm run db:migrate:remote  # apply D1 migrations to the remote database
 1. ~~**Auth + database**~~ — done: Clerk accounts + per-user D1 storage + R2 uploads on Cloudflare's free plan, with monthly generation quotas.
 2. **Billing** — Dodo Payments (or Stripe) with a free tier of a few carousels per month and a Pro plan.
 3. **More inputs** — URL → carousel (article extraction) and PDF → carousel.
-4. **More templates** and AI-generated images as an optional image source.
+4. **More template categories** and AI-generated images as an optional image source.
 5. **Growth** — free client-side SEO tools (image splitter, resizers, post formatter) and template landing pages.

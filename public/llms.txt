@@ -1,17 +1,17 @@
 # Carouzo
 
-Carouzo is an AI carousel maker for Instagram and LinkedIn. Describe a topic or paste something you wrote, and Carouzo drafts the slides, writes the copy and lays them out on a real template — then you edit anything on the canvas and export PNGs or a PDF.
+Carouzo is an AI carousel maker for Instagram, TikTok, LinkedIn, Facebook, Threads and Pinterest. Describe a topic or paste something you wrote, and Carouzo drafts the slides, writes the copy and lays them out on a real template — then you edit anything on the canvas and export PNGs or a PDF.
 
 ## Who is Carouzo for
 
-- Social media managers and creators who publish carousels on Instagram and LinkedIn
+- Social media managers and creators who publish carousels on Instagram, TikTok, LinkedIn, Facebook, Threads and Pinterest
 - Marketers repurposing blog posts, newsletters or rough notes into swipeable posts
 - Anyone who wants a designed carousel without opening a design tool
 
 ## Key features
 
 - AI carousel generation from a topic or pasted text (Google Gemini)
-- 7 templates: Bold, Editorial, Listicle, Minimal, Aurora, Brutalist, Photo Overlay
+- 30 category-based templates across 10 categories: Listicle / tips, How-to / step-by-step, Story / personal journey, Myths vs facts / comparison, Case study / results, Product / feature showcase, Data / stats, Educational explainer, Quote / thought leadership, Lead magnet / CTA
 - 8 palettes plus custom colours and 4 font pairs
 - Brand kit: name, handle and logo applied to every slide
 - Click-to-edit text right on the canvas, with undo/redo
@@ -22,12 +22,16 @@ Carouzo is an AI carousel maker for Instagram and LinkedIn. Describe a topic or 
 
 - Product: https://carouzo.workers.dev/
 - Editor: https://carouzo.workers.dev/editor
-- How it works: describe an idea at /editor, pick a template, edit, export
+- How it works: describe an idea at /editor, pick a category and template, edit, export
 
 ## Platform support
 
-- Instagram carousels (4:5 and 1:1)
-- LinkedIn carousels (4:5 and 1:1)
+- Instagram carousels (4:5 feed, 1:1 feed, 9:16 Stories)
+- TikTok carousels (9:16 feed)
+- LinkedIn carousels (4:5 and 1:1 feed, PDF document)
+- Facebook carousels (4:5 and 1:1 feed)
+- Threads carousels (4:5 feed)
+- Pinterest pins (2:3)
 
 ## More
 

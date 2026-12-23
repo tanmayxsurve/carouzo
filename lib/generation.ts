@@ -15,7 +15,7 @@ import {
   type SlideLayout,
   type TemplateId,
 } from "./deck";
-import { getTemplate } from "./templates";
+import { getTemplate, resolveTemplateId } from "./templates";
 
 /** Audience/tone guidance shared by generation and rewrite prompts. */
 export function platformAudienceLine(platform: Platform): string {
@@ -58,7 +58,10 @@ export const generateRequestSchema = z
       .min(4, "A carousel needs at least 4 slides.")
       .max(10, "Carousels can have at most 10 slides."),
     tone: z.string().max(32).optional(),
-    templateId: z.enum(TEMPLATE_IDS),
+    templateId: z.preprocess(
+      (value) => resolveTemplateId(value) ?? value,
+      z.enum(TEMPLATE_IDS)
+    ),
   })
   .superRefine((v, ctx) => {
     if (v.mode === "topic" && (!v.topic || v.topic.length < 3)) {
@@ -309,7 +312,10 @@ export function normalizeGenerated(
       body: clean(s.body),
       bullets: layout === "list" ? bullets : undefined,
       quoteAuthor: layout === "quote" ? clean(s.quoteAuthor) ?? "Your Name" : undefined,
-      image: layout === "image" ? opts.images[i] ?? null : null,
+      image:
+        layout === "image" || (layout === "cover" && opts.images[i])
+          ? opts.images[i] ?? null
+          : null,
     } satisfies Slide;
   });
 

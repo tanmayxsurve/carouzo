@@ -11,7 +11,7 @@ import { SlideCanvas } from "@/components/slides/SlideCanvas";
 import { useAppConfig } from "@/components/AppConfig";
 import { useDeckStore } from "@/lib/store";
 import { PALETTES, getDimensions, type Deck } from "@/lib/deck";
-import { TEMPLATES } from "@/lib/templates";
+import { getTemplate } from "@/lib/templates";
 
 function timeAgo(ts: number): string {
   const diff = Date.now() - ts;
@@ -31,7 +31,7 @@ function timeAgo(ts: number): string {
 function DeckCard({ deck, onDelete }: { deck: Deck; onDelete: (deck: Deck) => void }) {
   const router = useRouter();
   const cover = deck.slides[0];
-  const template = TEMPLATES.find((t) => t.id === deck.templateId);
+  const template = getTemplate(deck.templateId);
   const palette = PALETTES.find((p) => p.id === deck.paletteId);
   const { w, h } = getDimensions(deck.aspect);
   const scale = Math.min(128 / w, 160 / h);

@@ -25,7 +25,14 @@ import {
   type Slide,
   type TemplateId,
 } from "@/lib/deck";
-import { TEMPLATES, buildSampleDeck } from "@/lib/templates";
+import {
+  TEMPLATE_CATEGORIES,
+  TEMPLATES,
+  buildSampleDeck,
+  getCategory,
+  getTemplatesByCategory,
+  type TemplateCategoryId,
+} from "@/lib/templates";
 import {
   TONES,
   analyzeTopicPrompt,
@@ -63,7 +70,9 @@ export function GenerateForm() {
   const [aspect, setAspect] = useState<Aspect>("4:5");
   const [slideCount, setSlideCount] = useState(6);
   const [tone, setTone] = useState("");
-  const [templateId, setTemplateId] = useState<TemplateId>("bold");
+  const [templateId, setTemplateId] = useState<TemplateId>("tips-checklist");
+  const [templateCategory, setTemplateCategory] =
+    useState<TemplateCategoryId>("listicle");
   const [loading, setLoading] = useState(false);
   const [startingSample, setStartingSample] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -84,8 +93,12 @@ export function GenerateForm() {
         setTimeout(() => topicRef.current?.focus(), 50);
       }
       const savedTemplate = sessionStorage.getItem("carouzo.template");
-      if (savedTemplate && TEMPLATES.some((t) => t.id === savedTemplate)) {
-        setTemplateId(savedTemplate as TemplateId);
+      if (savedTemplate) {
+        const match = TEMPLATES.find((t) => t.id === savedTemplate);
+        if (match) {
+          setTemplateId(match.id);
+          setTemplateCategory(match.category);
+        }
         sessionStorage.removeItem("carouzo.template");
       }
     } catch {
@@ -112,6 +125,14 @@ export function GenerateForm() {
   );
 
   const topicAnalysis = useMemo(() => analyzeTopicPrompt(topic), [topic]);
+
+  const selectTemplateCategory = (id: TemplateCategoryId) => {
+    setTemplateCategory(id);
+    const list = getTemplatesByCategory(id);
+    if (list.length > 0 && !list.some((t) => t.id === templateId)) {
+      setTemplateId(list[0].id);
+    }
+  };
 
   const selectPlatform = (next: Platform) => {
     setPlatform(next);
@@ -439,8 +460,41 @@ export function GenerateForm() {
             <div className="mb-2 text-[11.5px] font-semibold uppercase tracking-[0.13em] text-app-muted">
               Template
             </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {TEMPLATES.map((t) => {
+            <div className="mb-2.5 flex flex-wrap gap-1.5">
+              {TEMPLATE_CATEGORIES.map((c) => {
+                const active = templateCategory === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    disabled={loading}
+                    title={c.blurb}
+                    onClick={() => selectTemplateCategory(c.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11.5px] font-semibold transition ${
+                      active
+                        ? "border-app-ink bg-app-ink text-app-ink-fg"
+                        : "border-app-border bg-app-panel text-app-muted hover:border-app-faint hover:text-app-text"
+                    }`}
+                  >
+                    {c.name}
+                    <span
+                      className={`rounded-full px-1.5 text-[10px] ${
+                        active
+                          ? "bg-app-ink-fg/15 text-app-ink-fg"
+                          : "bg-app-soft text-app-faint"
+                      }`}
+                    >
+                      {getTemplatesByCategory(c.id).length}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mb-2 text-[11.5px] text-app-muted">
+              {getCategory(templateCategory).blurb}
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+              {getTemplatesByCategory(templateCategory).map((t) => {
                 const active = templateId === t.id;
                 const deck = previewDecks[t.id];
                 const cover = deck.slides[0];

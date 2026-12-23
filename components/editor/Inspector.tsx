@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Loader2, Plus, Trash2, Upload, X } from "lucide-react";
 import {
   FONT_PAIRS,
@@ -22,7 +22,12 @@ import {
   type SlideLayout,
   type TemplateId,
 } from "@/lib/deck";
-import { TEMPLATES, getTemplate } from "@/lib/templates";
+import {
+  TEMPLATE_CATEGORIES,
+  getTemplate,
+  getTemplatesByCategory,
+  type TemplateCategoryId,
+} from "@/lib/templates";
 import { useAppConfig } from "@/components/AppConfig";
 import { fileToOptimizedDataUrl } from "@/lib/export";
 import { storeImageDataUrl } from "@/lib/upload";
@@ -65,7 +70,14 @@ export function Inspector({
   const { authEnabled } = useAppConfig();
   const [tab, setTab] = useState<Tab>("slide");
   const [logoUploading, setLogoUploading] = useState(false);
+  const [templateCategory, setTemplateCategory] = useState<TemplateCategoryId>(
+    () => getTemplate(deck.templateId).category
+  );
   const logoRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setTemplateCategory(getTemplate(deck.templateId).category);
+  }, [deck.templateId]);
 
   const usesImage =
     slide.layout === "image" ||
@@ -323,8 +335,22 @@ export function Inspector({
             </Section>
 
             <Section title="Template">
-              <div className="grid grid-cols-2 gap-2">
-                {TEMPLATES.map((t) => {
+              <select
+                aria-label="Template category"
+                value={templateCategory}
+                onChange={(e) =>
+                  setTemplateCategory(e.target.value as TemplateCategoryId)
+                }
+                className={inputCls}
+              >
+                {TEMPLATE_CATEGORIES.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({getTemplatesByCategory(c.id).length})
+                  </option>
+                ))}
+              </select>
+              <div className="mt-2.5 grid grid-cols-2 gap-2">
+                {getTemplatesByCategory(templateCategory).map((t) => {
                   const active = deck.templateId === t.id;
                   return (
                     <button

@@ -1,6 +1,16 @@
 import type { D1Database, R2Bucket } from "@cloudflare/workers-types";
 import { DEFAULT_BRAND, type Brand, type Deck } from "../deck";
+import { normalizeTemplateId } from "../templates";
 import type { PlanStatus } from "@/lib/plan";
+
+function parseDeck(raw: string): Deck | null {
+  try {
+    const deck = JSON.parse(raw) as Deck;
+    return { ...deck, templateId: normalizeTemplateId(deck.templateId) };
+  } catch {
+    return null;
+  }
+}
 
 type DeckRow = { data: string };
 type SettingsRow = { default_brand: string };
@@ -18,11 +28,8 @@ export async function listDecks(db: D1Database, userId: string): Promise<Deck[]>
     .all<DeckRow>();
   const decks: Deck[] = [];
   for (const row of result.results ?? []) {
-    try {
-      decks.push(JSON.parse(row.data) as Deck);
-    } catch {
-      // Ignore corrupt rows rather than breaking the whole workspace.
-    }
+    const deck = parseDeck(row.data);
+    if (deck) decks.push(deck);
   }
   return decks;
 }
@@ -37,11 +44,7 @@ export async function getDeck(
     .bind(id, userId)
     .first<DeckRow>();
   if (!row) return null;
-  try {
-    return JSON.parse(row.data) as Deck;
-  } catch {
-    return null;
-  }
+  return parseDeck(row.data);
 }
 
 /** Public share: a deck the owner opted into making public. */
@@ -54,11 +57,7 @@ export async function getPublicDeck(
     .bind(id)
     .first<DeckRow>();
   if (!row) return null;
-  try {
-    return JSON.parse(row.data) as Deck;
-  } catch {
-    return null;
-  }
+  return parseDeck(row.data);
 }
 
 /** True when an asset id is referenced by at least one public deck. */

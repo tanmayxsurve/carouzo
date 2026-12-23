@@ -5,6 +5,7 @@ import {
   TEMPLATE_IDS,
   isAspectSupported,
 } from "../deck";
+import { resolveTemplateId } from "../templates";
 
 export const paletteSchema = z.object({
   bg: z.string().max(64),
@@ -54,7 +55,10 @@ export const deckSchema = z
     is_public: z.boolean().optional(),
     platform: z.enum(PLATFORM_IDS),
     aspect: z.enum(ASPECT_IDS),
-    templateId: z.enum(TEMPLATE_IDS),
+    templateId: z.preprocess(
+      (value) => resolveTemplateId(value) ?? value,
+      z.enum(TEMPLATE_IDS)
+    ),
     paletteId: z.string().min(1).max(80),
     palette: paletteSchema,
     fontPairId: z.string().min(1).max(80),
