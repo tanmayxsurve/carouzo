@@ -337,7 +337,6 @@ export function ActionChecklist({ ctx }: DesignProps) {
   const paper = (
     <>
       <div style={{ position: "absolute", inset: 0, backgroundImage: `repeating-linear-gradient(0deg, transparent 0px, transparent 58px, ${hexA(p.text, 0.055)} 58px, ${hexA(p.text, 0.055)} 60px)` }} />
-      <div style={{ position: "absolute", left: 74, top: 0, bottom: 0, width: 3, background: hexA(p.accent, 0.28) }} />
     </>
   );
   const header = (
@@ -485,7 +484,6 @@ export function FrameworkGrid({ ctx }: DesignProps) {
   const decor = (
     <>
       <LineGrid color={hexA(p.text, 0.06)} size={90} />
-      <div style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 2, background: hexA(p.accent, 0.18) }} />
       <div style={{ position: "absolute", top: "50%", left: 0, right: 0, height: 2, background: hexA(p.accent, 0.18) }} />
     </>
   );
