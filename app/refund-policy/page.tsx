@@ -15,9 +15,9 @@ const sections = [
   {
     h: "How to request a refund",
     p: [
-      "Sign in and open the Pricing page. If your purchase is within the 7-day window and under the usage cap, a “Request 7-day refund” button appears on your current plan card.",
-      "Approved refunds cancel your plan immediately, return your account to the Free plan, and stop any recurring subscription from renewing. You do not keep access to paid features after a refund is issued.",
-      "If the button is unavailable (for example, because the usage cap was exceeded or the 7-day window has passed), contact us from the email address on your account and we can review the request manually.",
+      "Refunds are handled manually. Email support@carouzo.site from the email address on your Carouzo account, include your Dodo payment receipt or payment ID, and tell us which plan you purchased.",
+      "We review each request against the 7-day window and 10% usage cap above. Approved refunds cancel your plan immediately, return your account to the Free plan, and stop any recurring subscription from renewing. You do not keep access to paid features after a refund is issued.",
+      "If your request is outside the 7-day window or above the usage cap, we may still review it manually, but approval isn't guaranteed.",
     ],
   },
   {
@@ -64,6 +64,15 @@ export default function RefundPolicyPage() {
       </header>
       <h1 className="font-display text-3xl font-extrabold">Refund policy</h1>
       <p className="mt-2 text-[12.5px] text-app-faint">Last updated: December 2026</p>
+      <p className="mt-4 text-[13px] text-app-muted">
+        Refund requests:{" "}
+        <a
+          href="mailto:support@carouzo.site"
+          className="font-semibold text-app-text underline underline-offset-2"
+        >
+          support@carouzo.site
+        </a>
+      </p>
       {sections.map((s) => (
         <section key={s.h} className="mt-8">
           <h2 className="font-display text-lg font-bold">{s.h}</h2>

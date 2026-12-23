@@ -159,13 +159,13 @@ per IP, plus the monthly per-user quota (`FREE_MONTHLY_GENERATIONS`, default 30)
    Monthly/Yearly plan immediately upgrades to Lifetime, cancels the old Dodo subscription
    at period end, and ignores stale subscription events so Lifetime is never downgraded.
    `/api/billing/portal` points recurring subscribers at Dodo's customer portal.
-   `payment.succeeded` also records each plan payment in `billing_purchases` with the
-   user's credit usage baseline. The Pricing page shows a “Request 7-day refund”
-   button for active plan purchases within 7 days that used at most 10% of the
-   plan's monthly AI credits; `POST /api/billing/refund` refunds the payment via
-   Dodo, cancels any recurring subscription immediately, and returns the account
-   to Free. Top-up packs are non-refundable; dashboard refunds are handled by
-   `refund.succeeded` (plan revoked, top-up credits deducted).
+   `payment.succeeded` also records each plan payment in `billing_purchases` so
+   refunds can be matched to the user and plan. Refunds are **manual only**:
+   customers email `support@carouzo.site` and you issue the refund from the Dodo
+   dashboard (7-day window, at most 10% of the plan's monthly AI credits used;
+   top-up packs are non-refundable). `refund.succeeded` then cancels any
+   recurring subscription immediately, returns the account to Free, and deducts
+   refunded top-up credits. There is no self-service refund endpoint.
 4. Billing needs **cloud mode** (Clerk keys) — anonymous mode has no accounts to bill.
 5. **Database migrations:** apply `migrations/0004_topups.sql` and
    `migrations/0005_refunds.sql`:

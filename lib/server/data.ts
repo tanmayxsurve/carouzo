@@ -527,24 +527,6 @@ export async function getBillingPurchase(
   return row ?? null;
 }
 
-export async function getLatestUnrefundedPlanPurchase(
-  db: D1Database,
-  userId: string
-): Promise<BillingPurchaseRow | null> {
-  const row = await db
-    .prepare(
-      `SELECT payment_id, user_id, kind, subscription_id, product_id, amount, currency,
-              purchased_at, usage_baseline, refund_id, refunded_at
-       FROM billing_purchases
-       WHERE user_id = ? AND kind IN ('monthly', 'yearly', 'lifetime')
-         AND refunded_at IS NULL
-       ORDER BY purchased_at DESC LIMIT 1`
-    )
-    .bind(userId)
-    .first<BillingPurchaseRow>();
-  return row ?? null;
-}
-
 export async function markPurchaseRefunded(
   db: D1Database,
   paymentId: string,
@@ -559,23 +541,6 @@ export async function markPurchaseRefunded(
     )
     .bind(refundId, refundedAt, paymentId)
     .run();
-}
-
-export async function getGenerationsSince(
-  db: D1Database,
-  userId: string,
-  purchasedAt: number,
-  baseline: number
-): Promise<number> {
-  const startMonth = monthKey(new Date(purchasedAt));
-  const row = await db
-    .prepare(
-      `SELECT COALESCE(SUM(ai_generations), 0) AS total
-       FROM usage_counters WHERE user_id = ? AND month >= ?`
-    )
-    .bind(userId, startMonth)
-    .first<{ total: number }>();
-  return Math.max(0, (row?.total ?? 0) - baseline);
 }
 
 export async function markSubscriptionRefunded(

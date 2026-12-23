@@ -380,9 +380,9 @@ async function applyPaymentSucceeded(payload: { type: string; data: unknown }) {
 }
 
 /**
- * Handles refunds issued from the Dodo dashboard (and idempotently confirms
- * self-service refunds): plan refunds revoke access and cancel the recurring
- * subscription; top-up refunds remove the granted credits.
+ * Handles refunds issued from the Dodo dashboard: plan refunds revoke access
+ * and cancel the recurring subscription; top-up refunds remove the granted
+ * credits. Refund requests are handled manually by email.
  */
 async function applyRefundSucceeded(payload: { type: string; data: unknown }) {
   const data = payload.data as AnyData;

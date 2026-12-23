@@ -8,7 +8,6 @@ import {
   TopupButton,
   UpgradeButton,
 } from "@/components/billing/UpgradeButton";
-import { RefundButton } from "@/components/billing/RefundButton";
 import { clerkConfigured, getCurrentUserId } from "@/lib/server/auth";
 import {
   dodoConfigured,
@@ -20,10 +19,6 @@ import {
   type PaidPlan,
 } from "@/lib/server/dodo";
 import { getPlanStatus } from "@/lib/server/data";
-import {
-  getRefundEligibility,
-  type RefundEligibility,
-} from "@/lib/server/refunds";
 import { getBindings } from "@/lib/server/cloudflare";
 import { PLAN_LABELS, TOPUP_PACKS, type PlanStatus, type TopupPack } from "@/lib/plan";
 
@@ -64,16 +59,12 @@ export default async function PricingPage() {
   const billingConfigured = dodoConfigured();
 
   let planStatus: PlanStatus | null = null;
-  let refundInfo: RefundEligibility | null = null;
   const userId = authEnabled ? await getCurrentUserId() : null;
   if (userId) {
     try {
       const { DB } = await getBindings();
       if (DB) {
         planStatus = await getPlanStatus(DB, userId);
-        if (planStatus.subscriptionActive && planStatus.plan !== "free") {
-          refundInfo = await getRefundEligibility(DB, userId);
-        }
       }
     } catch {
       // Bindings unavailable — treat as free.
@@ -267,34 +258,22 @@ export default async function PricingPage() {
                       </p>
                     </div>
                   )}
-                  {isCurrent &&
-                    refundInfo &&
-                    refundInfo.plan === p.plan &&
-                    (refundInfo.eligible ? (
-                      <div className="space-y-2 border-t border-app-border pt-3">
-                        <p className="text-center text-[11px] leading-snug text-app-muted">
-                          7-day money-back guarantee ·{" "}
-                          {refundInfo.usedSince.toLocaleString()} of{" "}
-                          {refundInfo.usageCap.toLocaleString()} credits used
-                          since purchase
-                        </p>
-                        <RefundButton planLabel={p.name} />
-                      </div>
-                    ) : refundInfo.reason === "usage_limit" ||
-                      refundInfo.reason === "window_expired" ? (
-                      <p className="border-t border-app-border pt-3 text-center text-[11px] leading-snug text-app-faint">
-                        {refundInfo.message}
-                      </p>
-                    ) : null)}
                 </div>
               </div>
             );
           })}
         </div>
 
-        <p className="mt-5 text-center text-[12px] text-app-faint">
+        <p className="mt-5 text-center text-[12px] leading-relaxed text-app-faint">
           Every plan purchase includes a 7-day money-back guarantee (up to 10%
-          of monthly credits used).{" "}
+          of monthly credits used). Refunds are handled manually — email{" "}
+          <a
+            href="mailto:support@carouzo.site"
+            className="underline underline-offset-2 hover:text-app-text"
+          >
+            support@carouzo.site
+          </a>
+          .{" "}
           <Link
             href="/refund-policy"
             className="underline underline-offset-2 hover:text-app-text"
@@ -368,7 +347,7 @@ export default async function PricingPage() {
           Prices in USD via Dodo Payments (Merchant of Record) — local taxes &amp;
           VAT handled for you. Lifetime pays once, never expires. Plan
           purchases include a 7-day money-back guarantee (up to 10% of monthly
-          credits used).
+          credits used); refund requests are reviewed manually by email.
         </p>
         <p className="mt-2 text-center text-[12px] leading-relaxed text-app-faint">
           <Link href="/terms" className="underline underline-offset-2 hover:text-app-text">

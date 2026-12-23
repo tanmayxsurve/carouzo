@@ -3,17 +3,11 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const withClerk = clerkMiddleware(async (auth, req) => {
   // Billing actions need a signed-in user; the webhook endpoint stays public
-  // (it authenticates via Dodo's signature instead of a session). Local dev
-  // with CAROUZO_DEV_USER bypasses Clerk so the API can be tested headlessly.
-  const devBypass =
-    process.env.NODE_ENV !== "production" &&
-    Boolean(process.env.CAROUZO_DEV_USER);
+  // (it authenticates via Dodo's signature instead of a session).
   const { pathname } = req.nextUrl;
   if (
-    !devBypass &&
-    (pathname === "/api/billing/checkout" ||
-      pathname === "/api/billing/portal" ||
-      pathname === "/api/billing/refund")
+    pathname === "/api/billing/checkout" ||
+    pathname === "/api/billing/portal"
   ) {
     await auth.protect();
   }
