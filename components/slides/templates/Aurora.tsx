@@ -7,6 +7,7 @@ import {
   T,
   fitHeadline,
   hexA,
+  tallScale,
   type SlideProps,
 } from "../shared";
 import { getDimensions, stripMarkers } from "@/lib/deck";
@@ -24,6 +25,7 @@ export function AuroraTemplate({ ctx }: SlideProps) {
   const { slide, deck, palette: p, fonts, index, total } = ctx;
   const dims = getDimensions(deck.aspect);
   const square = dims.h <= 1080;
+  const vScale = tallScale(dims);
   const PAD = square ? 78 : 86;
 
   const glass = {
@@ -243,7 +245,7 @@ export function AuroraTemplate({ ctx }: SlideProps) {
           <ImageSlot
             ctx={ctx}
             style={{
-              height: square ? 420 : 540,
+              height: Math.round((square ? 420 : 540) * vScale),
               borderRadius: 34,
             }}
           />

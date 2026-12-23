@@ -207,6 +207,11 @@ export function T({
   );
 }
 
+/** Scale factor for vertical elements on canvases taller than 4:5. */
+export function tallScale(dims: { w: number; h: number }): number {
+  return dims.h > 1350 ? dims.h / 1350 : 1;
+}
+
 export function fitHeadline(
   text: string,
   base: number,

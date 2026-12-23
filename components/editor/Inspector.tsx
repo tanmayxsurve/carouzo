@@ -8,9 +8,16 @@ import {
   LAYOUTS,
   PALETTES,
   PALETTE_KEYS,
+  PLATFORMS,
+  getDefaultAspect,
+  getDimensions,
+  getFormatLabel,
+  getPlatformFormats,
+  isAspectSupported,
   type Brand,
   type Deck,
   type Palette,
+  type Platform,
   type Slide,
   type SlideLayout,
   type TemplateId,
@@ -269,6 +276,52 @@ export function Inspector({
 
         {tab === "design" && (
           <div className="flex flex-col gap-5">
+            <Section title="Platform & format">
+              <div className="flex flex-col gap-2.5">
+                <select
+                  aria-label="Platform"
+                  value={deck.platform}
+                  onChange={(e) => {
+                    const platform = e.target.value as Platform;
+                    const aspect = isAspectSupported(platform, deck.aspect)
+                      ? deck.aspect
+                      : getDefaultAspect(platform);
+                    onDeckPatch({ platform, aspect });
+                  }}
+                  className={inputCls}
+                >
+                  {PLATFORMS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+                <div className="flex flex-wrap gap-1.5">
+                  {getPlatformFormats(deck.platform).map((f) => {
+                    const active = deck.aspect === f.aspect;
+                    return (
+                      <button
+                        key={f.aspect}
+                        type="button"
+                        onClick={() => onDeckPatch({ aspect: f.aspect })}
+                        className={`rounded-lg px-2.5 py-1.5 text-[12px] font-semibold transition ${
+                          active
+                            ? "bg-app-ink text-app-ink-fg"
+                            : "border border-app-border bg-app-panel text-app-muted hover:bg-app-hover hover:text-app-text"
+                        }`}
+                      >
+                        {f.format === "Feed" ? f.aspect : `${f.format} ${f.aspect}`}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-[11px] leading-snug text-app-faint">
+                  {getFormatLabel(deck.platform, deck.aspect)} ·{" "}
+                  {getDimensions(deck.aspect).w} × {getDimensions(deck.aspect).h} px
+                </p>
+              </div>
+            </Section>
+
             <Section title="Template">
               <div className="grid grid-cols-2 gap-2">
                 {TEMPLATES.map((t) => {

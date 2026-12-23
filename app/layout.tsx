@@ -24,23 +24,23 @@ export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL || "https://carouzo.workers.dev"
   ),
-  title: "Carouzo — AI carousel maker for Instagram & LinkedIn",
+  title: "Carouzo — AI carousel maker for every social platform",
   description:
-    "Turn one idea into a designed, swipe-worthy carousel for Instagram and LinkedIn. AI writes the copy, templates handle the design, you hit export.",
+    "Turn one idea into a designed, swipe-worthy carousel for Instagram, TikTok, LinkedIn, Facebook, Threads and Pinterest. AI writes the copy, templates handle the design, you hit export.",
   applicationName: "Carouzo",
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
     siteName: "Carouzo",
-    title: "Carouzo — AI carousel maker for Instagram & LinkedIn",
+    title: "Carouzo — AI carousel maker for every social platform",
     description:
-      "Turn one idea into a designed, swipe-worthy carousel for Instagram and LinkedIn. AI writes the copy, templates handle the design, you hit export.",
+      "Turn one idea into a designed, swipe-worthy carousel for Instagram, TikTok, LinkedIn, Facebook, Threads and Pinterest. AI writes the copy, templates handle the design, you hit export.",
   },
   twitter: {
     card: "summary",
-    title: "Carouzo — AI carousel maker for Instagram & LinkedIn",
+    title: "Carouzo — AI carousel maker for every social platform",
     description:
-      "Turn one idea into a designed, swipe-worthy carousel for Instagram and LinkedIn.",
+      "Turn one idea into a designed, swipe-worthy carousel for Instagram, TikTok, LinkedIn, Facebook, Threads and Pinterest.",
   },
 };
 
@@ -51,13 +51,14 @@ const SOFTWARE_SCHEMA = {
   applicationCategory: "DesignApplication",
   operatingSystem: "Web",
   description:
-    "AI carousel maker for Instagram and LinkedIn. Turns a topic or pasted text into editable carousel slides, then exports PNGs or a PDF.",
+    "AI carousel maker for Instagram, TikTok, LinkedIn, Facebook, Threads and Pinterest. Turns a topic or pasted text into editable carousel slides in 4:5, 1:1, 9:16 and 2:3, then exports PNGs or a PDF.",
   offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
   featureList: [
     "AI carousel generation",
     "7 templates",
     "8 palettes + custom colours",
     "Brand kit",
+    "Formats for Instagram, TikTok, LinkedIn, Facebook, Threads & Pinterest",
     "PNG & PDF export",
   ],
 };

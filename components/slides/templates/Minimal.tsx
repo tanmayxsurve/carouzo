@@ -7,6 +7,7 @@ import {
   T,
   fitHeadline,
   hexA,
+  tallScale,
   type SlideProps,
 } from "../shared";
 import { getDimensions, stripMarkers } from "@/lib/deck";
@@ -21,6 +22,7 @@ export function MinimalTemplate({ ctx }: SlideProps) {
   const { slide, deck, palette: p, fonts, index, total } = ctx;
   const dims = getDimensions(deck.aspect);
   const square = dims.h <= 1080;
+  const vScale = tallScale(dims);
   const PAD = square ? 92 : 104;
 
   let content: React.ReactNode = null;
@@ -155,7 +157,7 @@ export function MinimalTemplate({ ctx }: SlideProps) {
         <ImageSlot
           ctx={ctx}
           style={{
-            height: square ? 430 : 560,
+            height: Math.round((square ? 430 : 560) * vScale),
             borderRadius: 34,
             flexShrink: 0,
           }}

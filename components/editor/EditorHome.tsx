@@ -10,9 +10,8 @@ import { PlanBar } from "./PlanBar";
 import { SlideCanvas } from "@/components/slides/SlideCanvas";
 import { useAppConfig } from "@/components/AppConfig";
 import { useDeckStore } from "@/lib/store";
-import { type Deck } from "@/lib/deck";
+import { PALETTES, getDimensions, type Deck } from "@/lib/deck";
 import { TEMPLATES } from "@/lib/templates";
-import { PALETTES } from "@/lib/deck";
 
 function timeAgo(ts: number): string {
   const diff = Date.now() - ts;
@@ -34,6 +33,8 @@ function DeckCard({ deck, onDelete }: { deck: Deck; onDelete: (deck: Deck) => vo
   const cover = deck.slides[0];
   const template = TEMPLATES.find((t) => t.id === deck.templateId);
   const palette = PALETTES.find((p) => p.id === deck.paletteId);
+  const { w, h } = getDimensions(deck.aspect);
+  const scale = Math.min(128 / w, 160 / h);
 
   return (
     <button
@@ -41,17 +42,25 @@ function DeckCard({ deck, onDelete }: { deck: Deck; onDelete: (deck: Deck) => vo
       onClick={() => router.push(`/editor/${encodeURIComponent(deck.id)}`)}
       className="group relative overflow-hidden rounded-2xl border border-app-border bg-app-panel text-left transition hover:border-app-faint hover:shadow-lg"
     >
-      <div className="mx-auto mt-3 h-[160px] w-[128px] overflow-hidden rounded-xl bg-app-soft">
+      <div className="mx-auto mt-3 flex h-[160px] w-[128px] items-center justify-center overflow-hidden rounded-xl bg-app-soft">
         {cover && (
           <div
             style={{
-              width: 1080,
-              height: deck.aspect === "1:1" ? 1080 : 1350,
-              transform: "scale(0.12)",
-              transformOrigin: "top left",
+              width: w * scale,
+              height: h * scale,
+              overflow: "hidden",
             }}
           >
-            <SlideCanvas deck={deck} slide={cover} index={0} total={deck.slides.length} />
+            <div
+              style={{
+                width: w,
+                height: h,
+                transform: `scale(${scale})`,
+                transformOrigin: "top left",
+              }}
+            >
+              <SlideCanvas deck={deck} slide={cover} index={0} total={deck.slides.length} />
+            </div>
           </div>
         )}
       </div>

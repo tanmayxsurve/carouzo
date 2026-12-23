@@ -1,8 +1,13 @@
 import { z } from "zod";
 import {
+  ASPECT_IDS,
+  PLATFORM_IDS,
   TEMPLATE_IDS,
+  getDefaultAspect,
   getPalette,
+  isAspectSupported,
   uid,
+  type Aspect,
   type Brand,
   type Deck,
   type Platform,
@@ -11,6 +16,25 @@ import {
   type TemplateId,
 } from "./deck";
 import { getTemplate } from "./templates";
+
+/** Audience/tone guidance shared by generation and rewrite prompts. */
+export function platformAudienceLine(platform: Platform): string {
+  switch (platform) {
+    case "linkedin":
+      return "The audience is on LinkedIn: professional, insight-driven, generous with practical advice. No fluff, no corporate clichés.";
+    case "tiktok":
+      return "The audience is on TikTok: fast-paced, native, trend-aware and entertainment-first. Strong hooks, short punchy lines and a clear payoff.";
+    case "facebook":
+      return "The audience is on Facebook: broad, conversational and community-minded. Clear, useful, easy-to-scan copy without jargon.";
+    case "threads":
+      return "The audience is on Threads: conversational, candid and community-driven. Warm, opinionated, reply-worthy lines.";
+    case "pinterest":
+      return "The audience is on Pinterest: idea-seeking and visual, often planning or saving for later. Concrete, useful, aspirational copy.";
+    case "instagram":
+    default:
+      return "The audience is on Instagram: visual, fast-moving, friendly and scroll-stopping. Short lines, strong hooks.";
+  }
+}
 
 export const TONES = [
   { id: "", label: "Auto" },
@@ -26,7 +50,8 @@ export const generateRequestSchema = z
     topic: z.string().trim().max(300).optional(),
     text: z.string().trim().max(6000).optional(),
     url: z.string().trim().max(2000).optional(),
-    platform: z.enum(["instagram", "linkedin"]),
+    platform: z.enum(PLATFORM_IDS),
+    aspect: z.enum(ASPECT_IDS).optional(),
     slideCount: z
       .number()
       .int()
@@ -58,6 +83,13 @@ export const generateRequestSchema = z
         code: "custom",
         message: "Paste a valid link that starts with http:// or https://",
         path: ["url"],
+      });
+    }
+    if (v.aspect && !isAspectSupported(v.platform, v.aspect)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "That format isn't available for this platform.",
+        path: ["aspect"],
       });
     }
   });
@@ -292,17 +324,22 @@ export function deckFromGenerated(
   slides: Slide[],
   opts: {
     platform: Platform;
+    aspect?: Aspect;
     templateId: TemplateId;
     brand: Brand;
   }
 ): Deck {
   const tpl = getTemplate(opts.templateId);
   const now = Date.now();
+  const aspect =
+    opts.aspect && isAspectSupported(opts.platform, opts.aspect)
+      ? opts.aspect
+      : getDefaultAspect(opts.platform);
   return {
     id: uid(),
     title,
     platform: opts.platform,
-    aspect: "4:5",
+    aspect,
     templateId: tpl.id,
     paletteId: tpl.defaultPaletteId,
     palette: getPalette(tpl.defaultPaletteId),

@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { TEMPLATE_IDS } from "../deck";
+import {
+  ASPECT_IDS,
+  PLATFORM_IDS,
+  TEMPLATE_IDS,
+  isAspectSupported,
+} from "../deck";
 
 export const paletteSchema = z.object({
   bg: z.string().max(64),
@@ -42,21 +47,26 @@ export const slideSchema = z.object({
     .optional(),
 });
 
-export const deckSchema = z.object({
-  id: idSchema,
-  title: z.string().max(200),
-  is_public: z.boolean().optional(),
-  platform: z.enum(["instagram", "linkedin"]),
-  aspect: z.enum(["4:5", "1:1"]),
-  templateId: z.enum(TEMPLATE_IDS),
-  paletteId: z.string().min(1).max(80),
-  palette: paletteSchema,
-  fontPairId: z.string().min(1).max(80),
-  brand: brandSchema,
-  slides: z.array(slideSchema).min(1).max(20),
-  createdAt: z.number().int(),
-  updatedAt: z.number().int(),
-});
+export const deckSchema = z
+  .object({
+    id: idSchema,
+    title: z.string().max(200),
+    is_public: z.boolean().optional(),
+    platform: z.enum(PLATFORM_IDS),
+    aspect: z.enum(ASPECT_IDS),
+    templateId: z.enum(TEMPLATE_IDS),
+    paletteId: z.string().min(1).max(80),
+    palette: paletteSchema,
+    fontPairId: z.string().min(1).max(80),
+    brand: brandSchema,
+    slides: z.array(slideSchema).min(1).max(20),
+    createdAt: z.number().int(),
+    updatedAt: z.number().int(),
+  })
+  .refine((deck) => isAspectSupported(deck.platform, deck.aspect), {
+    message: "That format isn't available for this platform.",
+    path: ["aspect"],
+  });
 
 export const saveDeckRequestSchema = z.object({
   deck: deckSchema,

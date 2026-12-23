@@ -19,7 +19,7 @@ import { AuthNav } from "@/components/AuthControls";
 import { useAppConfig } from "@/components/AppConfig";
 import { SlideCanvas } from "@/components/slides/SlideCanvas";
 import { TEMPLATES, buildSampleDeck } from "@/lib/templates";
-import type { Deck, TemplateId } from "@/lib/deck";
+import { getDimensions, type Deck, type TemplateId } from "@/lib/deck";
 
 function SlideThumb({
   deck,
@@ -36,16 +36,17 @@ function SlideThumb({
 }) {
   const slide = deck.slides[index];
   if (!slide) return null;
+  const { w, h } = getDimensions(deck.aspect);
   return (
     <div
       className={`shrink-0 overflow-hidden rounded-[10px] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.65)] ${className ?? ""}`}
-      style={{ width, height: (width * 5) / 4, ...style }}
+      style={{ width, height: (width * h) / w, ...style }}
     >
       <div
         style={{
-          width: 1080,
-          height: 1350,
-          transform: `scale(${width / 1080})`,
+          width: w,
+          height: h,
+          transform: `scale(${width / w})`,
           transformOrigin: "top left",
         }}
       >
@@ -69,7 +70,7 @@ const STEPS = [
   {
     n: "03",
     title: "Tweak, export, post",
-    body: "Click any text to rewrite it, swap colours and fonts, then export PNGs for Instagram or a PDF for LinkedIn.",
+    body: "Click any text to rewrite it, swap colours and fonts, then export PNGs for social posts or a PDF for LinkedIn.",
   },
 ];
 
@@ -102,7 +103,7 @@ const FEATURES = [
   {
     icon: Download,
     title: "Export ready to post",
-    body: "Full-resolution 1080px PNGs zipped for Instagram, or a single PDF document for LinkedIn. No watermarks.",
+    body: "Full-resolution 1080px PNGs zipped for Instagram, TikTok, Facebook, Threads and Pinterest, or a single PDF document for LinkedIn. No watermarks.",
   },
 ];
 
@@ -189,7 +190,7 @@ export function Landing() {
         <div className="relative mx-auto max-w-6xl px-5 pb-10 pt-16 text-center sm:px-8 sm:pt-24">
           <div className="animate-fade-up mb-6 inline-flex items-center gap-2 rounded-full bg-app-ink px-3.5 py-1.5 text-[12px] font-semibold text-app-ink-fg">
             <Sparkles size={13} />
-            AI carousel maker for Instagram &amp; LinkedIn
+            AI carousel maker for Instagram, TikTok, LinkedIn &amp; more
           </div>
           <h1 className="animate-fade-up font-display mx-auto max-w-4xl text-[42px] font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-[68px]">
             Turn one idea into a{" "}
@@ -240,8 +241,8 @@ export function Landing() {
           </div>
           <p className="mt-4 text-[11.5px] font-medium tracking-[0.02em] text-app-faint">
             {authEnabled
-              ? "Free to try · sign in to save your carousels · works for 4:5 and 1:1 posts"
-              : "Free to try · no signup · works for 4:5 and 1:1 posts"}
+              ? "Free to try · sign in to save your carousels · 4:5, 1:1, 9:16 and 2:3 formats"
+              : "Free to try · no signup · 4:5, 1:1, 9:16 and 2:3 formats"}
           </p>
 
           {/* Fan of sample slides */}
@@ -449,7 +450,7 @@ export function Landing() {
               Refunds
             </Link>
           </div>
-          <span>Carousels for Instagram &amp; LinkedIn.</span>
+          <span>Carousels for Instagram, TikTok, LinkedIn, Facebook, Threads &amp; Pinterest.</span>
         </div>
       </footer>
     </div>

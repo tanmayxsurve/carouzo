@@ -23,11 +23,15 @@ import { useDeckStore } from "@/lib/store";
 import { CreditBadge } from "./CreditBadge";
 import { SharePanel } from "./SharePanel";
 import {
-  ASPECTS,
   PLATFORMS,
   addSlide,
   duplicateSlide,
+  getAspectHint,
+  getDefaultAspect,
+  getFormatLabel,
   getPalette,
+  getPlatform,
+  isAspectSupported,
   moveSlide,
   patchSlide,
   removeSlide,
@@ -178,11 +182,19 @@ export function Editor({ deckId }: { deckId: string }) {
   const total = deck.slides.length;
   if (!slide) return null;
 
-  const platformInfo = PLATFORMS.find((p) => p.id === deck.platform) ?? PLATFORMS[0];
+  const platformInfo = getPlatform(deck.platform);
 
   // ---- deck-level mutations ------------------------------------------------
   const patchDeck = (patch: Partial<Deck>, historyKey?: string) =>
     mutate(deckId, (d) => ({ ...d, ...patch }), historyKey);
+
+  const setPlatform = (id: Platform) => {
+    if (id === deck.platform) return;
+    const aspect = isAspectSupported(id, deck.aspect)
+      ? deck.aspect
+      : getDefaultAspect(id);
+    patchDeck({ platform: id, aspect });
+  };
 
   const switchTemplate = (id: TemplateId) => {
     const tpl = getTemplate(id);
@@ -268,18 +280,29 @@ export function Editor({ deckId }: { deckId: string }) {
         <div className="mx-1 hidden h-5 w-px bg-app-border md:block" />
 
         <div className="hidden md:block">
-          <Segmented
-            options={PLATFORMS.map((p) => ({ id: p.id, label: p.label }))}
+          <select
+            aria-label="Platform"
             value={deck.platform}
-            onChange={(id) => patchDeck({ platform: id as Platform })}
-          />
+            onChange={(e) => setPlatform(e.target.value as Platform)}
+            className="h-9 cursor-pointer rounded-lg border border-app-border bg-app-panel px-2.5 text-[12px] font-semibold text-app-text outline-none transition hover:bg-app-hover focus:border-app-ink"
+          >
+            {PLATFORMS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
         </div>
         <div className="hidden lg:block">
           <Segmented
-            options={ASPECTS.map((a) => ({ id: a.id, label: a.label }))}
+            options={platformInfo.formats.map((f) => ({
+              id: f.aspect,
+              label: f.format === "Feed" ? f.aspect : `${f.format} ${f.aspect}`,
+              title: `${f.format} · ${getAspectHint(f.aspect)}`,
+            }))}
             value={deck.aspect}
             onChange={(id) => patchDeck({ aspect: id as Aspect })}
-            title="Aspect ratio"
+            title={`${getFormatLabel(deck.platform, deck.aspect)} · ${getAspectHint(deck.aspect)}`}
           />
         </div>
 
@@ -358,7 +381,7 @@ export function Editor({ deckId }: { deckId: string }) {
                   <ExportOption
                     icon={<FileImage size={17} />}
                     title="Download PNG images (.zip)"
-                    sub="Best for Instagram — one image per slide."
+                    sub="Best for Instagram, TikTok, Facebook, Threads & Pinterest — one image per slide."
                     recommended={platformInfo.exportKind === "png"}
                     onClick={() => runExport("png")}
                   />
@@ -523,7 +546,7 @@ function Segmented({
   onChange,
   title,
 }: {
-  options: { id: string; label: string }[];
+  options: { id: string; label: string; title?: string }[];
   value: string;
   onChange: (id: string) => void;
   title?: string;
@@ -537,6 +560,7 @@ function Segmented({
         <button
           key={o.id}
           type="button"
+          title={o.title}
           onClick={() => onChange(o.id)}
           className={`rounded-md px-2.5 py-1.5 text-[12px] font-semibold transition ${
             value === o.id

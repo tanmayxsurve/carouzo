@@ -1,19 +1,19 @@
 # Carouzo
 
-An AI carousel maker for **Instagram** and **LinkedIn**. Describe an idea (or paste something you wrote), and Carouzo drafts the slides, writes the copy and lays them out on a real template. Then edit anything on the canvas and export PNGs or a PDF.
+An AI carousel maker for **Instagram, TikTok, LinkedIn, Facebook, Threads and Pinterest**. Describe an idea (or paste something you wrote), and Carouzo drafts the slides, writes the copy and lays them out on a real template. Then edit anything on the canvas and export PNGs or a PDF.
 
 Built with Next.js 15 (App Router), TypeScript, Tailwind CSS v4, Zustand, Google Gemini and Unsplash. Optional accounts and cloud storage run on **Clerk + Cloudflare Workers, D1 and R2** (free plan friendly) via OpenNext.
 
 ## What's included
 
 - **AI generation** — from a **topic**, **pasted text**, or a **blog/article link** (safely fetched & extracted server-side) → structured carousel (cover, text, list, image, quote, CTA slides) via Gemini with a strict JSON schema and Zod validation.
-- **7 templates** — Bold Statement, Editorial, Listicle, Minimal Card, Aurora, Brutalist and Photo Overlay — each with cover, text, list, image, quote and CTA layouts, in 4:5 (1080×1350) and 1:1 (1080×1080).
+- **7 templates** — Bold Statement, Editorial, Listicle, Minimal Card, Aurora, Brutalist and Photo Overlay — each with cover, text, list, image, quote and CTA layouts, in 4:5 (1080×1350), 1:1 (1080×1080), 9:16 (1080×1920) and 2:3 (1080×1620) with platform-specific formats for Instagram, TikTok, LinkedIn, Facebook, Threads and Pinterest.
 - **8 palettes + custom colours + 4 font pairs** — switching template applies its defaults; every slide follows token changes instantly.
 - **Light and dark mode** — app-wide theme toggle on the landing page, generate screen and editor. Defaults to your system preference, remembers your choice in `localStorage`, and avoids a flash on load.
 - **Visual editor** — slide thumbnails (add, duplicate, delete, reorder), click-to-edit text right on the canvas, `*asterisks*` for accent highlights, layout switching, bullet editing.
 - **Brand kit** — name, handle and logo applied to every slide and remembered for new carousels.
 - **Images** — uploads (resized/compressed in the browser) and stock photo search via Unsplash, with credit links.
-- **Export** — full-resolution PNGs zipped (for Instagram) or a single PDF document (for LinkedIn), rendered entirely in the browser.
+- **Export** — full-resolution PNGs zipped (for Instagram, TikTok, Facebook, Threads and Pinterest) or a single PDF document (for LinkedIn), rendered entirely in the browser.
 - **Preview mode**, **undo/redo** (with typing coalescing) and **autosave** — to your account (Clerk + D1) when auth is configured, or to `localStorage` otherwise.
 - **Share links** — opt-in public `/c/<id>` page for any carousel (private by default, indexed for search, with per-page OG image), driving a "make your own" loop.
 - **Landing page**, generate screen and a responsive editor (side panel becomes a drawer on narrow windows).

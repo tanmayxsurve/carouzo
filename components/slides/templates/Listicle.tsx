@@ -6,6 +6,7 @@ import {
   ImageSlot,
   T,
   fitHeadline,
+  tallScale,
   type SlideProps,
 } from "../shared";
 import { getDimensions, stripMarkers } from "@/lib/deck";
@@ -20,6 +21,7 @@ export function ListicleTemplate({ ctx }: SlideProps) {
   const { slide, deck, palette: p, fonts, index, total } = ctx;
   const dims = getDimensions(deck.aspect);
   const square = dims.h <= 1080;
+  const vScale = tallScale(dims);
   const PAD = 76;
   const progress = ((index + 1) / Math.max(1, total)) * 100;
 
@@ -258,7 +260,7 @@ export function ListicleTemplate({ ctx }: SlideProps) {
         <ImageSlot
           ctx={ctx}
           style={{
-            height: square ? 420 : 560,
+            height: Math.round((square ? 420 : 560) * vScale),
             borderRadius: 44,
             marginTop: 32,
             flexShrink: 0,

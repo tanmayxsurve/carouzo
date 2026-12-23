@@ -1,5 +1,18 @@
-export type Platform = "instagram" | "linkedin";
-export type Aspect = "4:5" | "1:1";
+export const PLATFORM_IDS = [
+  "instagram",
+  "tiktok",
+  "linkedin",
+  "facebook",
+  "threads",
+  "pinterest",
+] as const;
+
+export type Platform = (typeof PLATFORM_IDS)[number];
+
+export const ASPECT_IDS = ["4:5", "1:1", "9:16", "2:3"] as const;
+
+export type Aspect = (typeof ASPECT_IDS)[number];
+
 export type SlideLayout = "cover" | "text" | "image" | "quote" | "list" | "cta";
 
 export type SlideImage = {
@@ -67,21 +80,47 @@ export type Deck = {
 export const DIMENSIONS: Record<Aspect, { w: number; h: number }> = {
   "4:5": { w: 1080, h: 1350 },
   "1:1": { w: 1080, h: 1080 },
+  "9:16": { w: 1080, h: 1920 },
+  "2:3": { w: 1080, h: 1620 },
 };
 
-export const PLATFORMS: {
+export type PlatformFormat = {
+  aspect: Aspect;
+  format: string;
+};
+
+export type PlatformInfo = {
   id: Platform;
   label: string;
   exportLabel: string;
   exportKind: "png" | "pdf";
   hint: string;
-}[] = [
+  defaultAspect: Aspect;
+  formats: PlatformFormat[];
+};
+
+export const PLATFORMS: PlatformInfo[] = [
   {
     id: "instagram",
     label: "Instagram",
     exportLabel: "PNG images",
     exportKind: "png",
-    hint: "Export slides as PNGs and upload them as a carousel.",
+    hint: "Export slides as PNGs and upload them as a feed carousel or Story.",
+    defaultAspect: "4:5",
+    formats: [
+      { aspect: "4:5", format: "Feed" },
+      { aspect: "1:1", format: "Feed" },
+      { aspect: "9:16", format: "Stories" },
+    ],
+  },
+  {
+    id: "tiktok",
+    label: "TikTok",
+    exportLabel: "PNG images",
+    exportKind: "png",
+    hint: "Export vertical PNGs and upload them as a TikTok photo carousel.",
+    defaultAspect: "9:16",
+    formats: [{ aspect: "9:16", format: "Feed" }],
   },
   {
     id: "linkedin",
@@ -89,12 +128,49 @@ export const PLATFORMS: {
     exportLabel: "PDF document",
     exportKind: "pdf",
     hint: "Upload the PDF as a document post on LinkedIn.",
+    defaultAspect: "4:5",
+    formats: [
+      { aspect: "4:5", format: "Feed" },
+      { aspect: "1:1", format: "Feed" },
+    ],
+  },
+  {
+    id: "facebook",
+    label: "Facebook",
+    exportLabel: "PNG images",
+    exportKind: "png",
+    hint: "Export slides as PNGs and upload them as a Facebook carousel.",
+    defaultAspect: "4:5",
+    formats: [
+      { aspect: "4:5", format: "Feed" },
+      { aspect: "1:1", format: "Feed" },
+    ],
+  },
+  {
+    id: "threads",
+    label: "Threads",
+    exportLabel: "PNG images",
+    exportKind: "png",
+    hint: "Export slides as PNGs and upload them as a Threads carousel.",
+    defaultAspect: "4:5",
+    formats: [{ aspect: "4:5", format: "Feed" }],
+  },
+  {
+    id: "pinterest",
+    label: "Pinterest",
+    exportLabel: "PNG images",
+    exportKind: "png",
+    hint: "Export slides as PNGs and upload them as a Pinterest Pin.",
+    defaultAspect: "2:3",
+    formats: [{ aspect: "2:3", format: "Pin" }],
   },
 ];
 
 export const ASPECTS: { id: Aspect; label: string; hint: string }[] = [
   { id: "4:5", label: "4:5", hint: "Portrait · 1080 × 1350" },
   { id: "1:1", label: "1:1", hint: "Square · 1080 × 1080" },
+  { id: "9:16", label: "9:16", hint: "Vertical · 1080 × 1920" },
+  { id: "2:3", label: "2:3", hint: "Tall portrait · 1080 × 1620" },
 ];
 
 export const LAYOUTS: {
@@ -253,6 +329,37 @@ export function uid(): string {
 
 export function getDimensions(aspect: Aspect): { w: number; h: number } {
   return DIMENSIONS[aspect] ?? DIMENSIONS["4:5"];
+}
+
+export function getPlatform(id: Platform): PlatformInfo {
+  return PLATFORMS.find((p) => p.id === id) ?? PLATFORMS[0];
+}
+
+export function getPlatformFormats(platform: Platform): PlatformFormat[] {
+  return getPlatform(platform).formats;
+}
+
+export function getDefaultAspect(platform: Platform): Aspect {
+  return getPlatform(platform).defaultAspect;
+}
+
+export function isAspectSupported(platform: Platform, aspect: Aspect): boolean {
+  return getPlatform(platform).formats.some((f) => f.aspect === aspect);
+}
+
+export function getFormatFor(
+  platform: Platform,
+  aspect: Aspect
+): PlatformFormat | undefined {
+  return getPlatform(platform).formats.find((f) => f.aspect === aspect);
+}
+
+export function getFormatLabel(platform: Platform, aspect: Aspect): string {
+  return getFormatFor(platform, aspect)?.format ?? "Post";
+}
+
+export function getAspectHint(aspect: Aspect): string {
+  return ASPECTS.find((a) => a.id === aspect)?.hint ?? "";
 }
 
 export function getPalette(id: string): Palette {

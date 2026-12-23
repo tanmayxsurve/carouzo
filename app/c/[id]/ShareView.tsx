@@ -119,7 +119,7 @@ export function ShareView({ deck }: { deck: Deck }) {
           <Link href="/" className="font-semibold text-app-muted hover:text-app-text">
             Carouzo
           </Link>{" "}
-          — AI carousel maker for Instagram &amp; LinkedIn
+          — AI carousel maker for social posts
         </footer>
       </main>
     </div>

@@ -7,6 +7,7 @@ import {
   T,
   fitHeadline,
   hexA,
+  tallScale,
   type SlideProps,
 } from "../shared";
 import { getDimensions, stripMarkers } from "@/lib/deck";
@@ -24,6 +25,7 @@ export function BrutalistTemplate({ ctx }: SlideProps) {
   const { slide, deck, palette: p, fonts, index, total } = ctx;
   const dims = getDimensions(deck.aspect);
   const square = dims.h <= 1080;
+  const vScale = tallScale(dims);
   const PAD = square ? 68 : 74;
   const B = 5;
 
@@ -294,7 +296,7 @@ export function BrutalistTemplate({ ctx }: SlideProps) {
         >
           <ImageSlot
             ctx={ctx}
-            style={{ height: square ? 430 : 530, borderRadius: 0 }}
+            style={{ height: Math.round((square ? 430 : 530) * vScale), borderRadius: 0 }}
           />
         </div>
         <T

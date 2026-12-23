@@ -1,12 +1,15 @@
 import {
   DEFAULT_BRAND,
+  getDefaultAspect,
+  getPalette,
+  isAspectSupported,
+  type Aspect,
   type Brand,
   type Deck,
   type Platform,
   type Slide,
   type TemplateId,
 } from "./deck";
-import { getPalette } from "./deck";
 
 export type TemplateDef = {
   id: TemplateId;
@@ -161,17 +164,22 @@ export function buildSampleSlides(templateId: TemplateId): Slide[] {
 export function buildSampleDeck(
   templateId: TemplateId = "bold",
   platform: Platform = "instagram",
-  brand: Brand = DEFAULT_BRAND
+  brand: Brand = DEFAULT_BRAND,
+  aspect?: Aspect
 ): Deck {
   const tpl = getTemplate(templateId);
   const paletteId = tpl.defaultPaletteId;
   const now = Date.now();
   const id = `sample-${templateId}-${now.toString(36)}`;
+  const resolvedAspect =
+    aspect && isAspectSupported(platform, aspect)
+      ? aspect
+      : getDefaultAspect(platform);
   return {
     id,
     title: "5 ways to stop overthinking your content",
     platform,
-    aspect: "4:5",
+    aspect: resolvedAspect,
     templateId,
     paletteId,
     palette: getPalette(paletteId),

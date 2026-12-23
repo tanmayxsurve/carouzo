@@ -7,6 +7,7 @@ import {
   T,
   fitHeadline,
   hexA,
+  tallScale,
   type SlideCtx,
   type SlideProps,
 } from "../shared";
@@ -69,6 +70,7 @@ export function EditorialTemplate({ ctx }: SlideProps) {
   const { slide, deck, palette: p, fonts, index, total } = ctx;
   const dims = getDimensions(deck.aspect);
   const square = dims.h <= 1080;
+  const vScale = tallScale(dims);
   const PAD = square ? 70 : 80;
   const hasCoverImage = slide.layout === "cover" && !!slide.image?.src;
 
@@ -157,7 +159,7 @@ export function EditorialTemplate({ ctx }: SlideProps) {
 
   // ---- Image slide: full-bleed photo + caption card ---------------------
   if (slide.layout === "image") {
-    const cardH = square ? 300 : 360;
+    const cardH = Math.round((square ? 300 : 360) * vScale);
     return (
       <div
         style={{

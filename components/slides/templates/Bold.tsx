@@ -7,6 +7,7 @@ import {
   T,
   fitHeadline,
   hexA,
+  tallScale,
   type SlideProps,
 } from "../shared";
 import { getDimensions, stripMarkers } from "@/lib/deck";
@@ -21,6 +22,7 @@ export function BoldTemplate({ ctx }: SlideProps) {
   const { slide, deck, palette: p, fonts, index, total } = ctx;
   const dims = getDimensions(deck.aspect);
   const square = dims.h <= 1080;
+  const vScale = tallScale(dims);
   const PAD = 84;
 
   const header = (
@@ -191,7 +193,7 @@ export function BoldTemplate({ ctx }: SlideProps) {
         <ImageSlot
           ctx={ctx}
           style={{
-            height: square ? 430 : 560,
+            height: Math.round((square ? 430 : 560) * vScale),
             borderRadius: 40,
             flexShrink: 0,
           }}

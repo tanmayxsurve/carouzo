@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import type { Slide, SlideImage } from "@/lib/deck";
+import type { Platform, Slide, SlideImage } from "@/lib/deck";
 import {
   generatedSlideSchema,
   normalizeGenerated,
+  platformAudienceLine,
   type GeneratedCarousel,
 } from "@/lib/generation";
 import { pickStockImage, stockConfigured } from "@/lib/images";
@@ -102,13 +103,10 @@ function buildSlideSystem() {
 
 function buildDeckSystem(opts: {
   slideCount: number;
-  platform: string;
+  platform: Platform;
   coverUsesImage: boolean;
 }) {
-  const platformLine =
-    opts.platform === "linkedin"
-      ? "The audience is on LinkedIn: professional, insight-driven, generous with practical advice. No fluff, no corporate clichés."
-      : "The audience is on Instagram: visual, fast-moving, friendly and scroll-stopping. Short lines, strong hooks.";
+  const platformLine = platformAudienceLine(opts.platform);
   return [
     "You are a senior social media strategist and carousel copywriter editing an existing carousel.",
     "Follow the user's instruction closely:",

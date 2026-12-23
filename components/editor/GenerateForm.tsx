@@ -15,6 +15,12 @@ import { PLAN_LABELS, type PlanStatus } from "@/lib/plan";
 import { useLivePlanStatus, usePlanStore } from "@/lib/plan-store";
 import {
   PLATFORMS,
+  getDefaultAspect,
+  getDimensions,
+  getFormatLabel,
+  getPlatformFormats,
+  isAspectSupported,
+  type Aspect,
   type Platform,
   type Slide,
   type TemplateId,
@@ -54,6 +60,7 @@ export function GenerateForm() {
   const [text, setText] = useState("");
   const [url, setUrl] = useState("");
   const [platform, setPlatform] = useState<Platform>("instagram");
+  const [aspect, setAspect] = useState<Aspect>("4:5");
   const [slideCount, setSlideCount] = useState(6);
   const [tone, setTone] = useState("");
   const [templateId, setTemplateId] = useState<TemplateId>("bold");
@@ -97,11 +104,22 @@ export function GenerateForm() {
   }, [loading]);
 
   const previewDecks = useMemo(
-    () => Object.fromEntries(TEMPLATES.map((t) => [t.id, buildSampleDeck(t.id)])),
-    []
+    () =>
+      Object.fromEntries(
+        TEMPLATES.map((t) => [t.id, buildSampleDeck(t.id, platform, undefined, aspect)])
+      ),
+    [platform, aspect]
   );
 
   const topicAnalysis = useMemo(() => analyzeTopicPrompt(topic), [topic]);
+
+  const selectPlatform = (next: Platform) => {
+    setPlatform(next);
+    if (!isAspectSupported(next, aspect)) {
+      setAspect(getDefaultAspect(next));
+    }
+    setError(null);
+  };
 
   // Helpful nudge when the prompt asks for a list that won't fit the slide count.
   const suggestion = useMemo(() => {
@@ -162,6 +180,7 @@ export function GenerateForm() {
           text: mode === "text" ? text.trim() : undefined,
           url: mode === "url" ? url.trim() : undefined,
           platform,
+          aspect,
           slideCount,
           tone: tone || undefined,
           templateId,
@@ -187,6 +206,7 @@ export function GenerateForm() {
       if (!ok.usage) void refreshPlan();
       const deck = deckFromGenerated(ok.title, ok.slides as Slide[], {
         platform,
+        aspect,
         templateId,
         brand: defaultBrand,
       });
@@ -210,7 +230,7 @@ export function GenerateForm() {
     if (startingSample) return;
     setError(null);
     setStartingSample(true);
-    const deck = buildSampleDeck(templateId, platform, defaultBrand);
+    const deck = buildSampleDeck(templateId, platform, defaultBrand, aspect);
     try {
       if (authEnabled) await saveDeckCloud(deck);
       putDeck(deck);
@@ -424,6 +444,8 @@ export function GenerateForm() {
                 const active = templateId === t.id;
                 const deck = previewDecks[t.id];
                 const cover = deck.slides[0];
+                const { w: pw, h: ph } = getDimensions(aspect);
+                const pScale = Math.min(108 / pw, 135 / ph);
                 return (
                   <button
                     key={t.id}
@@ -436,21 +458,29 @@ export function GenerateForm() {
                         : "border-app-border bg-app-panel hover:border-app-faint"
                     }`}
                   >
-                    <div className="mx-auto h-[135px] w-[108px] overflow-hidden rounded-lg">
+                    <div className="mx-auto flex h-[135px] w-[108px] items-center justify-center overflow-hidden rounded-lg bg-app-soft/60">
                       <div
                         style={{
-                          width: 1080,
-                          height: 1350,
-                          transform: "scale(0.1)",
-                          transformOrigin: "top left",
+                          width: pw * pScale,
+                          height: ph * pScale,
+                          overflow: "hidden",
                         }}
                       >
-                        <SlideCanvas
-                          deck={deck}
-                          slide={cover}
-                          index={0}
-                          total={deck.slides.length}
-                        />
+                        <div
+                          style={{
+                            width: pw,
+                            height: ph,
+                            transform: `scale(${pScale})`,
+                            transformOrigin: "top left",
+                          }}
+                        >
+                          <SlideCanvas
+                            deck={deck}
+                            slide={cover}
+                            index={0}
+                            total={deck.slides.length}
+                          />
+                        </div>
                       </div>
                     </div>
                     <div className="mt-2 px-0.5">
@@ -470,22 +500,22 @@ export function GenerateForm() {
           </div>
 
           {/* Options row */}
-          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-4">
+          <div className="mt-5 space-y-4">
             <div>
               <div className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-[0.13em] text-app-muted">
                 Platform
               </div>
-              <div className="flex items-center rounded-xl bg-app-soft p-1">
+              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
                 {PLATFORMS.map((p) => (
                   <button
                     key={p.id}
                     type="button"
                     disabled={loading}
-                    onClick={() => setPlatform(p.id)}
-                    className={`rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition ${
+                    onClick={() => selectPlatform(p.id)}
+                    className={`rounded-xl border px-2 py-2 text-[12px] font-semibold transition ${
                       platform === p.id
-                        ? "bg-app-panel text-app-text shadow-sm"
-                        : "text-app-muted hover:text-app-text"
+                        ? "border-app-ink bg-app-ink text-app-ink-fg shadow-sm"
+                        : "border-app-border bg-app-panel text-app-muted hover:border-app-faint hover:text-app-text"
                     }`}
                   >
                     {p.label}
@@ -496,53 +526,82 @@ export function GenerateForm() {
 
             <div>
               <div className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-[0.13em] text-app-muted">
-                Slides
+                Format
               </div>
-              <div className="flex items-center gap-1 rounded-xl border border-app-border bg-app-panel p-1">
-                <button
-                  type="button"
-                  disabled={loading || slideCount <= 4}
-                  onClick={() => setSlideCount((n) => Math.max(4, n - 1))}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-app-text transition hover:bg-app-hover disabled:opacity-30"
-                  aria-label="Fewer slides"
-                >
-                  <Minus size={14} />
-                </button>
-                <span className="w-7 text-center text-[13px] font-bold text-app-text">
-                  {slideCount}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {getPlatformFormats(platform).map((f) => (
+                  <button
+                    key={f.aspect}
+                    type="button"
+                    disabled={loading}
+                    onClick={() => setAspect(f.aspect)}
+                    className={`rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition ${
+                      aspect === f.aspect
+                        ? "bg-app-ink text-app-ink-fg"
+                        : "border border-app-border bg-app-panel text-app-muted hover:border-app-faint hover:text-app-text"
+                    }`}
+                  >
+                    {f.format === "Feed" ? f.aspect : `${f.format} ${f.aspect}`}
+                  </button>
+                ))}
+                <span className="ml-1 text-[11.5px] text-app-faint">
+                  {getFormatLabel(platform, aspect)} ·{" "}
+                  {getDimensions(aspect).w} × {getDimensions(aspect).h} px
                 </span>
-                <button
-                  type="button"
-                  disabled={loading || slideCount >= 10}
-                  onClick={() => setSlideCount((n) => Math.min(10, n + 1))}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-app-text transition hover:bg-app-hover disabled:opacity-30"
-                  aria-label="More slides"
-                >
-                  <Plus size={14} />
-                </button>
               </div>
             </div>
 
-            <div className="min-w-0 flex-1">
-              <div className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-[0.13em] text-app-muted">
-                Tone
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {TONES.map((t) => (
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+              <div>
+                <div className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-[0.13em] text-app-muted">
+                  Slides
+                </div>
+                <div className="flex items-center gap-1 rounded-xl border border-app-border bg-app-panel p-1">
                   <button
-                    key={t.id}
                     type="button"
-                    disabled={loading}
-                    onClick={() => setTone(t.id)}
-                    className={`rounded-full px-2.5 py-1.5 text-[12px] font-semibold transition ${
-                      tone === t.id
-                        ? "bg-app-ink text-app-ink-fg"
-                        : "border border-app-border bg-app-panel text-app-muted hover:border-app-faint"
-                    }`}
+                    disabled={loading || slideCount <= 4}
+                    onClick={() => setSlideCount((n) => Math.max(4, n - 1))}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-app-text transition hover:bg-app-hover disabled:opacity-30"
+                    aria-label="Fewer slides"
                   >
-                    {t.label}
+                    <Minus size={14} />
                   </button>
-                ))}
+                  <span className="w-7 text-center text-[13px] font-bold text-app-text">
+                    {slideCount}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={loading || slideCount >= 10}
+                    onClick={() => setSlideCount((n) => Math.min(10, n + 1))}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-app-text transition hover:bg-app-hover disabled:opacity-30"
+                    aria-label="More slides"
+                  >
+                    <Plus size={14} />
+                  </button>
+                </div>
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <div className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-[0.13em] text-app-muted">
+                  Tone
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {TONES.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      disabled={loading}
+                      onClick={() => setTone(t.id)}
+                      className={`rounded-full px-2.5 py-1.5 text-[12px] font-semibold transition ${
+                        tone === t.id
+                          ? "bg-app-ink text-app-ink-fg"
+                          : "border border-app-border bg-app-panel text-app-muted hover:border-app-faint"
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           </div>

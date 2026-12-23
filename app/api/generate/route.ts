@@ -4,6 +4,7 @@ import {
   generateRequestSchema,
   generatedCarouselSchema,
   normalizeGenerated,
+  platformAudienceLine,
   stripSlideCountPhrase,
   type GenerateResponse,
   type GeneratedSlide,
@@ -11,7 +12,13 @@ import {
 } from "@/lib/generation";
 import { callGeminiJson, extractJson } from "@/lib/server/gemini";
 import { pickStockImage, stockConfigured } from "@/lib/images";
-import type { SlideImage } from "@/lib/deck";
+import {
+  getDefaultAspect,
+  getFormatLabel,
+  getPlatform,
+  type Platform,
+  type SlideImage,
+} from "@/lib/deck";
 import { getTemplate } from "@/lib/templates";
 import { getCurrentUserId } from "@/lib/server/auth";
 import { fetchArticle } from "@/lib/server/article";
@@ -110,7 +117,7 @@ function buildListRules(
 }
 
 function buildSystemPrompt(opts: {
-  platform: string;
+  platform: Platform;
   slideCount: number;
   tone?: string;
   coverUsesImage: boolean;
@@ -120,10 +127,7 @@ function buildSystemPrompt(opts: {
   const toneLine = opts.tone
     ? `Match this tone: ${opts.tone}.`
     : "Choose the most engaging tone for the topic.";
-  const platformLine =
-    opts.platform === "linkedin"
-      ? "The audience is on LinkedIn: professional, insight-driven, generous with practical advice. No fluff, no corporate clichés."
-      : "The audience is on Instagram: visual, fast-moving, friendly and scroll-stopping. Short lines, strong hooks.";
+  const platformLine = platformAudienceLine(opts.platform);
   const listRules = opts.analysis?.listCount
     ? buildListRules(opts.slideCount, opts.analysis)
     : [];
@@ -260,6 +264,8 @@ export async function POST(req: Request) {
   try {
     const topicAnalysis =
       input.mode === "topic" ? analyzeTopicPrompt(input.topic ?? "") : null;
+    const aspect = input.aspect ?? getDefaultAspect(input.platform);
+    const platformInfo = getPlatform(input.platform);
     const text = await callGeminiJson({
       system: buildSystemPrompt({
         platform: input.platform,
@@ -268,7 +274,7 @@ export async function POST(req: Request) {
         coverUsesImage,
         analysis: topicAnalysis,
       }),
-      contents: `${sourceText}\n\nPlatform: ${input.platform}. Slides: ${input.slideCount}.${
+      contents: `${sourceText}\n\nPlatform: ${platformInfo.label} (${getFormatLabel(input.platform, aspect)}). Aspect ratio: ${aspect}. Slides: ${input.slideCount}.${
         input.tone ? ` Tone: ${input.tone}.` : ""
       }`,
       schema: RESPONSE_SCHEMA,
