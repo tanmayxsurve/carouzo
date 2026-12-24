@@ -415,7 +415,6 @@ export default async function PricingPage() {
                 </p>
               )}
             </div>
-            {hasActivePlan ? (
             <div className="mt-8 grid gap-4 sm:grid-cols-3">
               {availableTopups.map((p) => (
                 <div
@@ -439,22 +438,20 @@ export default async function PricingPage() {
                     </span>
                   </p>
                   <div className="mt-5">
-                    <TopupButton pack={p.id} label="Top up" />
+                    <TopupButton
+                      pack={p.id}
+                      label="Top up"
+                      disabled={!hasActivePlan}
+                    />
                   </div>
+                  {!hasActivePlan && (
+                    <p className="mt-2 text-center text-[11px] leading-snug text-app-faint">
+                      Available on active paid plans.
+                    </p>
+                  )}
                 </div>
               ))}
             </div>
-            ) : (
-              <div className="mx-auto mt-8 max-w-xl rounded-2xl border border-app-border bg-app-panel px-5 py-5 text-center">
-                <p className="text-[13px] font-semibold text-app-text">
-                  Top-up packs are available on active paid plans.
-                </p>
-                <p className="mt-1 text-[12px] leading-relaxed text-app-muted">
-                  Choose Monthly, Yearly or Lifetime above to unlock extra
-                  credits whenever you run out.
-                </p>
-              </div>
-            )}
             <p className="mt-4 text-center text-[11.5px] text-app-faint">
               Top-up credits never expire · non-refundable · available on active
               plans.

@@ -16,14 +16,31 @@ function CheckoutButton({
   body,
   label,
   signedOutLabel,
+  disabled = false,
+  disabledTitle,
 }: {
   body: { plan: PaidPlan } | { topup: TopupPackId };
   label: string;
   signedOutLabel: string;
+  disabled?: boolean;
+  disabledTitle?: string;
 }) {
   const { isLoaded, isSignedIn } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  if (disabled) {
+    return (
+      <button
+        type="button"
+        disabled
+        title={disabledTitle}
+        className="inline-flex h-11 w-full cursor-not-allowed items-center justify-center rounded-xl bg-[#0E1014] px-4 text-[13.5px] font-bold text-white opacity-40"
+      >
+        {label}
+      </button>
+    );
+  }
 
   if (!isLoaded) {
     return <div className="h-11 rounded-xl bg-app-soft" aria-hidden />;
@@ -100,15 +117,23 @@ export function UpgradeButton({
 export function TopupButton({
   pack,
   label,
+  disabled,
 }: {
   pack: TopupPackId;
   label: string;
+  disabled?: boolean;
 }) {
   return (
     <CheckoutButton
       body={{ topup: pack }}
       label={label}
       signedOutLabel="Sign in to top up"
+      disabled={disabled}
+      disabledTitle={
+        disabled
+          ? "Top-up packs are available on active Monthly, Yearly or Lifetime plans."
+          : undefined
+      }
     />
   );
 }
