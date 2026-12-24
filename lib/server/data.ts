@@ -488,7 +488,7 @@ export async function getUserPlan(
     limit: active
       ? plan === "lifetime"
         ? lifetimeMonthlyLimit
-        : parseLimit(process.env.PRO_MONTHLY_GENERATIONS, 300)
+        : parseLimit(process.env.PRO_MONTHLY_GENERATIONS, 60)
       : parseLimit(process.env.FREE_MONTHLY_GENERATIONS, 10),
     periodEnd: row.current_period_end,
     subscriptionActive: active,

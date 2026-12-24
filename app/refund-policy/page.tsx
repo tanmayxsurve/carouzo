@@ -8,7 +8,7 @@ const sections = [
   {
     h: "7-day money-back guarantee",
     p: [
-      "New Monthly, Yearly and Lifetime plan purchases can be refunded in full within 7 days of the payment date, provided you have used no more than 10% of the plan's monthly AI credits since that purchase (200 of the 2,000 monthly credits on paid plans).",
+      "New Monthly, Yearly and Lifetime plan purchases can be refunded in full within 7 days of the payment date, provided you have used no more than 10% of the plan's monthly AI credits since that purchase (6 of the 60 monthly credits on paid plans).",
       "The same 7-day window applies to plan renewal payments. Refund eligibility is based on the most recent plan payment and the AI credits used since that payment.",
     ],
   },

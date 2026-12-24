@@ -382,7 +382,7 @@ async function applyPaymentSucceeded(payload: { type: string; data: unknown }) {
     DB,
     userId,
     paymentId,
-    Number.isFinite(lifetimeCredits) && lifetimeCredits > 0 ? lifetimeCredits : 3000
+    Number.isFinite(lifetimeCredits) && lifetimeCredits > 0 ? lifetimeCredits : 1500
   );
   await cancelRecurringAfterLifetime(userId, existing);
   console.log("Dodo lifetime grant applied", { userId });

@@ -26,7 +26,7 @@ const sections = [
   {
     h: "Refunds & cancellations",
     p: [
-      "New Monthly, Yearly and Lifetime plan purchases are covered by a 7-day money-back guarantee when no more than 10% of the plan's monthly AI credits have been used since the payment (200 of 2,000 credits on paid plans). To request a refund, email support@carouzo.site from the email address on your account with your payment receipt or payment ID — refunds are reviewed and processed manually.",
+      "New Monthly, Yearly and Lifetime plan purchases are covered by a 7-day money-back guarantee when no more than 10% of the plan's monthly AI credits have been used since the payment (6 of 60 credits on paid plans). To request a refund, email support@carouzo.site from the email address on your account with your payment receipt or payment ID — refunds are reviewed and processed manually.",
       "Approved refunds cancel the plan immediately and return the account to the Free plan. Top-up credit packs are non-refundable, and credits already consumed are not refundable. Refunds are processed through Dodo Payments, our Merchant of Record, back to the original payment method.",
       "Cancelling a subscription without requesting a refund stops future renewals; you keep access until the end of the paid period. Unused monthly credits expire at the end of that period, while purchased top-up credits remain in your account.",
     ],
