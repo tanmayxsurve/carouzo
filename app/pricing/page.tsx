@@ -379,15 +379,9 @@ export default async function PricingPage() {
         </div>
 
         <p className="mt-5 text-center text-[12px] leading-relaxed text-app-faint">
-          Every plan purchase includes a 7-day money-back guarantee (up to 10%
-          of monthly credits used). Refunds are handled manually — email{" "}
-          <a
-            href="mailto:support@carouzo.site"
-            className="underline underline-offset-2 hover:text-app-text"
-          >
-            support@carouzo.site
-          </a>
-          .{" "}
+          All plan and top-up purchases are final and non-refundable. Monthly
+          and Yearly plans can be cancelled anytime — access continues until the
+          end of the paid period.{" "}
           <Link
             href="/refund-policy"
             className="underline underline-offset-2 hover:text-app-text"
@@ -469,9 +463,9 @@ export default async function PricingPage() {
             ? `You're on the ${currentPlan} plan. `
             : "Free forever, cancel anytime. "}
           Prices in USD via Dodo Payments (Merchant of Record) — local taxes &amp;
-          VAT handled for you. Lifetime pays once, never expires. Plan
-          purchases include a 7-day money-back guarantee (up to 10% of monthly
-          credits used); refund requests are reviewed manually by email.
+          VAT handled for you. Lifetime pays once, never expires. All purchases
+          are final and non-refundable; Monthly and Yearly plans can be cancelled
+          anytime to stop future billing.
         </p>
         <p className="mt-2 text-center text-[12px] leading-relaxed text-app-faint">
           <Link href="/terms" className="underline underline-offset-2 hover:text-app-text">

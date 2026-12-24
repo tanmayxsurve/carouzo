@@ -232,7 +232,7 @@ async function applySubscription(payload: { type: string; data: unknown }) {
 /**
  * Payment events:
  * - AI credit top-up packs → add credits to the user's balance (idempotent).
- * - Monthly/Yearly → record the payment for 7-day refund eligibility (the plan
+ * - Monthly/Yearly → record the payment for billing history/reversals (the plan
  *   itself is granted via subscription.* events).
  * - Lifetime → record the payment, grant the plan forever and cancel any old
  *   recurring subscription.
@@ -389,9 +389,9 @@ async function applyPaymentSucceeded(payload: { type: string; data: unknown }) {
 }
 
 /**
- * Handles refunds issued from the Dodo dashboard: plan refunds revoke access
+ * Handles refunds/reversals issued by Dodo Payments: plan refunds revoke access
  * and cancel the recurring subscription; top-up refunds remove the granted
- * credits. Refund requests are handled manually by email.
+ * credits. Carouzo does not offer refunds to customers.
  */
 async function applyRefundSucceeded(payload: { type: string; data: unknown }) {
   const data = payload.data as AnyData;

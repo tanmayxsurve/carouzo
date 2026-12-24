@@ -490,7 +490,7 @@ export function Landing() {
               Terms
             </Link>
             <Link href="/refund-policy" className="transition hover:text-app-text">
-              Refunds
+              Refund policy
             </Link>
           </div>
           <span>Carousels for Instagram, TikTok, LinkedIn, Facebook, Threads &amp; Pinterest.</span>

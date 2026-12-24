@@ -143,7 +143,7 @@ per IP, plus the monthly per-user quota (`FREE_MONTHLY_GENERATIONS`, default 30)
      - **Power** — $15 for 1,500 AI credits
    - Developer → API Keys: copy the API key.
    - Developer → Webhooks: add `https://your-domain.com/api/billing/webhook` and copy the webhook secret. Subscribe to the `subscription.*` events, **`payment.succeeded`**, and **`refund.succeeded`** (Lifetime and top-ups are one-time purchases; refunds need `refund.succeeded` so dashboard refunds also revoke access/credits).
-   - Brand policies (Settings → Brand/Checkout policies): set the **Refund policy** link to `https://www.carouzo.site/refund-policy` (alongside Terms and Privacy) so Dodo checkout displays the same 7-day refund policy.
+   - Brand policies (Settings → Brand/Checkout policies): set the **Refund policy** link to `https://www.carouzo.site/refund-policy` (alongside Terms and Privacy) so Dodo checkout displays the same no-refund policy.
 2. **Worker secrets/vars** (same pattern as the Clerk keys above, both at build and runtime):
    `DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_WEBHOOK_KEY`, `DODO_PAYMENTS_ENVIRONMENT`
    (`test_mode`/`live_mode`), `DODO_MONTHLY_PRODUCT_ID`, `DODO_YEARLY_PRODUCT_ID`,
@@ -160,12 +160,12 @@ per IP, plus the monthly per-user quota (`FREE_MONTHLY_GENERATIONS`, default 30)
    at period end, and ignores stale subscription events so Lifetime is never downgraded.
    `/api/billing/portal` points recurring subscribers at Dodo's customer portal.
    `payment.succeeded` also records each plan payment in `billing_purchases` so
-   refunds can be matched to the user and plan. Refunds are **manual only**:
-   customers email `support@carouzo.site` and you issue the refund from the Dodo
-   dashboard (7-day window, at most 10% of the plan's monthly AI credits used;
-   top-up packs are non-refundable). `refund.succeeded` then cancels any
-   recurring subscription immediately, returns the account to Free, and deducts
-   refunded top-up credits. There is no self-service refund endpoint.
+   refunds/reversals can be matched to the user and plan. Refunds are **not
+   offered** — all plan and top-up purchases are final and non-refundable.
+   `refund.succeeded` is still handled so any refund or reversal issued by Dodo
+   Payments or the card network cancels any recurring subscription immediately,
+   returns the account to Free, and deducts refunded top-up credits. There is no
+   self-service refund endpoint.
 4. Billing needs **cloud mode** (Clerk keys) — anonymous mode has no accounts to bill.
 5. **Database migrations:** apply `migrations/0004_topups.sql` and
    `migrations/0005_refunds.sql`:
