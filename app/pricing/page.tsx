@@ -44,6 +44,15 @@ const PAID_FEATURES = [
   "Supports independent creators",
 ];
 
+function parsePrice(text: string): number {
+  const match = text.replace(/,/g, "").match(/\d+(?:\.\d+)?/);
+  return match ? Number(match[0]) : 0;
+}
+
+function formatUsd(n: number): string {
+  return `$${Number.isInteger(n) ? n.toFixed(0) : n.toFixed(2)}`;
+}
+
 type PaidCard = {
   plan: PaidPlan;
   name: string;
@@ -53,6 +62,9 @@ type PaidCard = {
   badge?: string;
   highlight?: boolean;
   credits?: string;
+  strike?: string;
+  savings?: string;
+  perMonth?: string;
 };
 
 export default async function PricingPage() {
@@ -81,33 +93,59 @@ export default async function PricingPage() {
     Boolean(topupProductId(p.id))
   );
 
+  const monthlyNum = parsePrice(monthlyPriceText());
+  const yearlyNum = parsePrice(yearlyPriceText());
+  const lifetimeNum = parsePrice(lifetimePriceText());
+  const yearlyList = monthlyNum * 12;
+  const yearlySave = Math.max(0, Math.round(yearlyList - yearlyNum));
+  const yearlyPct =
+    yearlyList > 0 ? Math.round((yearlySave / yearlyList) * 100) : 0;
+  const lifetimeCompare = monthlyNum * 36;
+  const lifetimeSave = Math.max(0, Math.round(lifetimeCompare - lifetimeNum));
+  const lifetimePct =
+    lifetimeCompare > 0
+      ? Math.round((lifetimeSave / lifetimeCompare) * 100)
+      : 0;
+
   const plans: PaidCard[] = [
     {
       plan: "monthly",
       name: "Monthly",
       price: monthlyPriceText(),
-      period: "Billed monthly",
-      sub: "Try it out, cancel anytime",
+      period: "Billed monthly · cancel anytime",
+      sub: "Try it out, no commitment",
       credits: "60 AI credits / month",
     },
     {
       plan: "yearly",
       name: "Yearly",
       price: yearlyPriceText(),
-      period: "Billed yearly",
+      period: "Billed once a year",
       sub: "For creators who post every week",
-      badge: "Save ~18%",
+      badge: yearlyPct > 0 ? `Save ${yearlyPct}%` : "Best for regulars",
       credits: "60 AI credits / month",
+      strike: yearlyList > 0 ? `${formatUsd(yearlyList)}/yr` : undefined,
+      savings:
+        yearlySave > 0
+          ? `Save ${formatUsd(yearlySave)}/yr`
+          : undefined,
+      perMonth:
+        yearlyNum > 0 ? `just ${formatUsd(yearlyNum / 12)}/mo` : undefined,
     },
     {
       plan: "lifetime",
       name: "Lifetime",
       price: lifetimePriceText(),
-      period: "Pay once, keep forever",
+      period: "One-time payment — yours forever",
       sub: "Every future feature & template",
-      badge: "Best value",
+      badge: lifetimePct > 0 ? `Best value · Save ${lifetimePct}%` : "Best value",
       highlight: true,
       credits: "1,500 AI credits, one-time",
+      strike: lifetimeCompare > 0 ? formatUsd(lifetimeCompare) : undefined,
+      savings:
+        lifetimeSave > 0
+          ? `Save ${formatUsd(lifetimeSave)} vs 3 yrs of Monthly`
+          : undefined,
     },
   ];
 
@@ -176,15 +214,15 @@ export default async function PricingPage() {
             return (
               <div
                 key={p.plan}
-                className={`relative flex flex-col rounded-2xl border bg-app-panel p-6 ${
+                className={`relative flex flex-col rounded-2xl border p-6 ${
                   p.highlight
-                    ? "border-[#D7FF3F]/60 shadow-[0_0_0_1px_rgba(215,255,63,0.15),0_12px_40px_-12px_rgba(215,255,63,0.15)]"
-                    : "border-app-border"
+                    ? "border-[#A78BFA]/70 bg-gradient-to-br from-[#24184F] via-[#3B2385] to-[#190F38] text-white shadow-[0_0_0_1px_rgba(167,139,250,0.25),0_18px_50px_-15px_rgba(124,58,237,0.65)]"
+                    : "border-app-border bg-app-panel"
                 }`}
               >
                 {p.badge && (
                   <span
-                    className={`absolute -top-3 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-[10.5px] font-bold uppercase tracking-wider ${
+                    className={`absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-3 py-1 text-[10.5px] font-bold uppercase tracking-wider ${
                       p.highlight
                         ? "bg-[#D7FF3F] text-[#0E1014]"
                         : "bg-app-ink text-app-ink-fg"
@@ -193,24 +231,84 @@ export default async function PricingPage() {
                     {p.badge}
                   </span>
                 )}
-                <h2 className="font-display text-lg font-bold text-app-text">{p.name}</h2>
-                <p className="mt-1 text-[13px] text-app-muted">{p.sub}</p>
-                <p className="mt-4 font-display text-[26px] font-extrabold leading-tight text-app-text">
-                  {p.price}
-                  <span className="ml-1 text-[12.5px] font-medium text-app-faint">
-                    {p.period}
-                  </span>
+                <h2
+                  className={`font-display text-lg font-bold ${
+                    p.highlight ? "text-white" : "text-app-text"
+                  }`}
+                >
+                  {p.name}
+                </h2>
+                <p
+                  className={`mt-1 text-[13px] ${
+                    p.highlight ? "text-white/70" : "text-app-muted"
+                  }`}
+                >
+                  {p.sub}
                 </p>
+                <p
+                  className={`mt-4 font-display text-[26px] font-extrabold leading-tight ${
+                    p.highlight ? "text-white" : "text-app-text"
+                  }`}
+                >
+                  {p.price}
+                </p>
+                <p
+                  className={`mt-1 text-[12px] font-medium ${
+                    p.highlight ? "text-white/65" : "text-app-faint"
+                  }`}
+                >
+                  {p.period}
+                </p>
+                {(p.strike || p.savings) && (
+                  <div
+                    className={`mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px] leading-snug ${
+                      p.highlight ? "text-white/80" : "text-app-muted"
+                    }`}
+                  >
+                    {p.strike && (
+                      <s className="opacity-60">{p.strike}</s>
+                    )}
+                    {p.savings && (
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11.5px] font-bold ${
+                          p.highlight
+                            ? "bg-[#D7FF3F] text-[#0E1014]"
+                            : "bg-app-soft text-app-text"
+                        }`}
+                      >
+                        {p.savings}
+                      </span>
+                    )}
+                    {p.perMonth && (
+                      <span
+                        className={
+                          p.highlight ? "text-white/65" : "text-app-faint"
+                        }
+                      >
+                        · {p.perMonth}
+                      </span>
+                    )}
+                  </div>
+                )}
                 <ul className="mt-6 flex-1 space-y-2.5">
                   {PAID_FEATURES.filter((f) => !f.startsWith("60 AI credits"))
                     .map((f) => (
-                      <li key={f} className="flex items-start gap-2 text-[13px] text-app-text">
+                      <li
+                        key={f}
+                        className={`flex items-start gap-2 text-[13px] ${
+                          p.highlight ? "text-white/90" : "text-app-text"
+                        }`}
+                      >
                         <Check size={15} className="mt-0.5 shrink-0 text-[#D7FF3F]" />
                         {f}
                       </li>
                     ))}
                   {p.credits && (
-                    <li className="flex items-start gap-2 text-[13px] font-semibold text-app-text">
+                    <li
+                      className={`flex items-start gap-2 text-[13px] font-semibold ${
+                        p.highlight ? "text-white" : "text-app-text"
+                      }`}
+                    >
                       <Check size={15} className="mt-0.5 shrink-0 text-[#D7FF3F]" />
                       {p.credits}
                     </li>
@@ -219,7 +317,7 @@ export default async function PricingPage() {
                 <div className="mt-7 space-y-2">
                   {isCurrent ? (
                     isLifetime ? (
-                      <div className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-[#D7FF3F]/50 bg-[#D7FF3F]/10 px-4 text-[13px] font-semibold text-app-text">
+                      <div className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-4 text-[13px] font-semibold text-white">
                         <Check size={15} className="text-[#D7FF3F]" />
                         Current plan — yours forever
                       </div>
@@ -246,7 +344,7 @@ export default async function PricingPage() {
                         label={isLifetimeUpgrade ? "Upgrade to Lifetime" : `Get ${p.name}`}
                       />
                       {isLifetimeUpgrade && recurringCurrent && (
-                        <p className="text-center text-[11.5px] leading-snug text-app-muted">
+                        <p className="text-center text-[11.5px] leading-snug text-white/70">
                           Cancels your {PLAN_LABELS[recurringCurrent]} so
                           you&apos;re not billed again — you keep Lifetime
                           forever.
@@ -262,7 +360,11 @@ export default async function PricingPage() {
                         <Sparkles size={14} className="text-[#D7FF3F]" />
                         Get {p.name}
                       </Link>
-                      <p className="mt-2 text-center text-[11.5px] text-app-faint">
+                      <p
+                        className={`mt-2 text-center text-[11.5px] ${
+                          p.highlight ? "text-white/65" : "text-app-faint"
+                        }`}
+                      >
                         {billingConfigured
                           ? "Sign in to upgrade — accounts are live."
                           : "Payments will open once billing is enabled."}
