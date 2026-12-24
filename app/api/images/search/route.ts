@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { searchUnsplash, stockConfigured } from "@/lib/images";
+import { searchStockImages, stockConfigured } from "@/lib/images";
 import { getCurrentUserId } from "@/lib/server/auth";
 import { clientIp, rateLimited } from "@/lib/server/rate-limit";
 
@@ -37,13 +37,13 @@ export async function GET(req: Request) {
     return NextResponse.json({
       configured: false,
       results: [],
-      message: "Stock search needs an UNSPLASH_ACCESS_KEY. You can still upload your own images.",
+      message: "Stock photo search is unavailable right now. You can still upload your own images.",
     });
   }
   if (!q) {
     return NextResponse.json({ configured: true, results: [] });
   }
-  const results = await searchUnsplash(q, { perPage: 12, orientation });
+  const results = await searchStockImages(q, { perPage: 12, orientation });
   return NextResponse.json({
     configured: true,
     results: results.map((r) => ({
