@@ -334,7 +334,7 @@ export async function POST(req: Request) {
       err instanceof Error && /API key|PERMISSION_DENIED|UNAUTHENTICATED/i.test(err.message)
         ? "The Gemini API key was rejected. Check GEMINI_API_KEY in .env.local."
         : err instanceof Error && /NOT_FOUND|no longer available to new users|is not found for API version/i.test(err.message)
-          ? `The Gemini model "${model}" isn't available. Set GEMINI_MODEL (and GEMINI_MODEL_FALLBACK) in .env.local to a supported model (e.g. gemini-3.5-flash-lite, gemini-3.5-flash) and restart the server.`
+          ? `The Gemini model "${model}" isn't available. Set GEMINI_MODEL in .env.local to a supported model (e.g. gemini-3.5-flash-lite) and restart the server.`
           : err instanceof Error && /high demand|UNAVAILABLE|503/i.test(err.message)
             ? "The AI service is busy right now — try again in a minute."
             : "The AI couldn't finish that carousel. Try again, or shorten your input.";

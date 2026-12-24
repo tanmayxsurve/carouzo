@@ -21,7 +21,8 @@ export async function callGeminiJson(opts: {
     throw new Error("Gemini API key missing");
   }
   const primary = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-  const fallback = process.env.GEMINI_MODEL_FALLBACK || "gemini-3.5-flash";
+  // Cheapest model only: the retry stays on flash-lite. No 5× fallback cost.
+  const fallback = process.env.GEMINI_MODEL_FALLBACK || "gemini-3.5-flash-lite";
 
   const runModel = async (model: string): Promise<GenerateContentResult> => {
     const ai = new GoogleGenAI({ apiKey });
@@ -47,12 +48,18 @@ export async function callGeminiJson(opts: {
     const modelGone =
       err instanceof Error &&
       /NOT_FOUND|no longer available|is not found for API version/i.test(err.message);
-    if ((transient || modelGone) && fallback !== primary) {
+    if (transient || (modelGone && fallback !== primary)) {
       console.warn(
-        `Gemini ${primary} failed, falling back to ${fallback}:`,
+        `Gemini ${primary} failed, retrying on ${fallback}:`,
         (err as Error).message
       );
-      response = await runModel(fallback);
+      // A transient 503 retry on the same cheap model is fine; a gone model is
+      // only retried when a different model is configured.
+      if (fallback !== primary || transient) {
+        response = await runModel(fallback);
+      } else {
+        throw err;
+      }
     } else {
       throw err;
     }
