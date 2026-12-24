@@ -11,38 +11,6 @@ type UnsplashResult = {
   links: { html: string };
 };
 
-type PexelsPhoto = {
-  id: number;
-  width: number;
-  height: number;
-  url: string;
-  photographer: string;
-  photographer_url: string;
-  alt?: string;
-  src: {
-    original: string;
-    large2x: string;
-    large: string;
-    medium: string;
-    small: string;
-    portrait: string;
-    landscape: string;
-    tiny: string;
-  };
-};
-
-type PixabayHit = {
-  id: number;
-  pageURL: string;
-  tags: string;
-  previewURL: string;
-  webformatURL: string;
-  largeImageURL: string;
-  imageWidth: number;
-  imageHeight: number;
-  user: string;
-};
-
 type CommonsPage = {
   title: string;
   index?: number;
@@ -72,7 +40,7 @@ const UTM = "utm_source=carouzo&utm_medium=referral";
 
 /**
  * Stock search is always available: Wikimedia Commons needs no API key, and
- * Unsplash / Pexels / Pixabay are used first when their free keys are set.
+ * Unsplash is used first when its free key is set.
  */
 export function stockConfigured(): boolean {
   return true;
@@ -135,88 +103,6 @@ export async function searchUnsplash(
   }
 }
 
-export async function searchPexels(
-  query: string,
-  opts: SearchOpts = {}
-): Promise<StockImage[]> {
-  const key = process.env.PEXELS_API_KEY;
-  const q = query.trim();
-  if (!key || !q) return [];
-  const orientation =
-    opts.orientation === "squarish" ? "square" : (opts.orientation ?? "portrait");
-  const params = new URLSearchParams({
-    query: q.slice(0, 120),
-    per_page: String(opts.perPage ?? 12),
-    orientation,
-  });
-  try {
-    const res = await fetch(`https://api.pexels.com/v1/search?${params}`, {
-      headers: { Authorization: key },
-      cache: "no-store",
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!res.ok) return [];
-    const data = (await res.json()) as { photos?: PexelsPhoto[] };
-    return (data.photos ?? []).map((p) => ({
-      id: `pexels-${p.id}`,
-      src: p.src.large2x || p.src.large,
-      thumb: p.src.medium || p.src.small,
-      width: p.width,
-      height: p.height,
-      alt: (p.alt || "Stock photo").slice(0, 160),
-      credit: `Photo by ${p.photographer} on Pexels`,
-      creditUrl: p.url,
-      author: p.photographer,
-    }));
-  } catch {
-    return [];
-  }
-}
-
-export async function searchPixabay(
-  query: string,
-  opts: SearchOpts = {}
-): Promise<StockImage[]> {
-  const key = process.env.PIXABAY_API_KEY;
-  const q = query.trim();
-  if (!key || !q) return [];
-  const orientation =
-    opts.orientation === "landscape"
-      ? "horizontal"
-      : opts.orientation === "portrait"
-        ? "vertical"
-        : "all";
-  const params = new URLSearchParams({
-    key,
-    q: q.slice(0, 120),
-    image_type: "photo",
-    orientation,
-    per_page: String(Math.min(Math.max(opts.perPage ?? 12, 3), 200)),
-    safesearch: "true",
-  });
-  try {
-    const res = await fetch(`https://pixabay.com/api/?${params}`, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!res.ok) return [];
-    const data = (await res.json()) as { hits?: PixabayHit[] };
-    return (data.hits ?? []).map((h) => ({
-      id: `pixabay-${h.id}`,
-      src: h.largeImageURL || h.webformatURL,
-      thumb: h.previewURL || h.webformatURL,
-      width: h.imageWidth,
-      height: h.imageHeight,
-      alt: h.tags || "Stock photo",
-      credit: `Photo by ${h.user} on Pixabay`,
-      creditUrl: h.pageURL,
-      author: h.user,
-    }));
-  } catch {
-    return [];
-  }
-}
-
 /** Wikimedia Commons search — no API key required, free-licensed photos. */
 export async function searchWikimediaCommons(
   query: string,
@@ -225,34 +111,52 @@ export async function searchWikimediaCommons(
   const q = query.trim();
   if (!q) return [];
   const limit = opts.perPage ?? 12;
-  const params = new URLSearchParams({
-    action: "query",
-    format: "json",
-    origin: "*",
-    generator: "search",
-    gsrsearch: `filetype:bitmap ${q.slice(0, 120)}`,
-    gsrnamespace: "6",
-    gsrlimit: String(Math.min(Math.max(limit * 2, limit), 50)),
-    prop: "imageinfo",
-    iiprop: "url|size|extmetadata",
-    iiurlwidth: "1080",
-  });
+  const headers = { "User-Agent": "Carouzo/1.0 (https://www.carouzo.site)" };
   try {
-    const res = await fetch(`https://commons.wikimedia.org/w/api.php?${params}`, {
-      headers: { "User-Agent": "Carouzo/1.0 (https://www.carouzo.site)" },
-      cache: "no-store",
-      signal: AbortSignal.timeout(8000),
+    // MediaWiki REST search (more reliable than CirrusSearch on the action API).
+    const searchParams = new URLSearchParams({
+      q: q.slice(0, 120),
+      limit: String(Math.min(Math.max(limit * 3, limit), 50)),
     });
-    if (!res.ok) return [];
-    const data = (await res.json()) as {
+    const searchRes = await fetch(
+      `https://commons.wikimedia.org/w/rest.php/v1/search/page?${searchParams}`,
+      { headers, cache: "no-store", signal: AbortSignal.timeout(8000) }
+    );
+    if (!searchRes.ok) return [];
+    const searchData = (await searchRes.json()) as {
+      pages?: { key?: string; title?: string }[];
+    };
+    const titles = (searchData.pages ?? [])
+      .map((p) => p.key ?? p.title ?? "")
+      .filter((t) => /\.(jpe?g|png|webp)$/i.test(t))
+      .slice(0, 40);
+    if (titles.length === 0) return [];
+
+    const infoParams = new URLSearchParams({
+      action: "query",
+      format: "json",
+      titles: titles.join("|"),
+      prop: "imageinfo",
+      iiprop: "url|size|extmetadata",
+      iiurlwidth: "1080",
+    });
+    const infoRes = await fetch(
+      `https://commons.wikimedia.org/w/api.php?${infoParams}`,
+      { headers, cache: "no-store", signal: AbortSignal.timeout(8000) }
+    );
+    if (!infoRes.ok) return [];
+    const infoData = (await infoRes.json()) as {
       query?: { pages?: Record<string, CommonsPage> };
     };
-    const pages = Object.values(data.query?.pages ?? {}).sort(
-      (a, b) => (a.index ?? 0) - (b.index ?? 0)
-    );
+    const byTitle = new Map<string, CommonsPage>();
+    for (const page of Object.values(infoData.query?.pages ?? {})) {
+      byTitle.set(page.title, page);
+    }
+
     const results: StockImage[] = [];
-    for (const page of pages) {
-      const info = page.imageinfo?.[0];
+    for (const title of titles) {
+      const page = byTitle.get(title);
+      const info = page?.imageinfo?.[0];
       if (!info?.thumburl || !info.url) continue;
       const width = info.width ?? 0;
       const height = info.height ?? 0;
@@ -264,14 +168,14 @@ export async function searchWikimediaCommons(
         stripHtml(meta.Artist?.value) ||
         stripHtml(meta.Credit?.value) ||
         "Wikimedia Commons contributor";
-      const title = page.title.replace(/^File:/, "").replace(/\.[a-z0-9]+$/i, "");
+      const cleanTitle = title.replace(/^File:/, "").replace(/\.[a-z0-9]+$/i, "");
       results.push({
-        id: `wikimedia-${title}`,
+        id: `wikimedia-${cleanTitle}`,
         src: info.thumburl,
         thumb: info.thumburl,
         width,
         height,
-        alt: title.slice(0, 160),
+        alt: cleanTitle.slice(0, 160),
         credit: `Photo by ${author} via Wikimedia Commons`,
         creditUrl: info.descriptionurl ?? "https://commons.wikimedia.org",
         author,
@@ -286,14 +190,13 @@ export async function searchWikimediaCommons(
 
 /**
  * Search stock photos with automatic provider fallback:
- * Unsplash → Pexels → Pixabay → Wikimedia Commons.
- * Each keyed provider is skipped unless its free API key is configured.
+ * Unsplash → Wikimedia Commons (free, no API key).
  */
 export async function searchStockImages(
   query: string,
   opts: SearchOpts = {}
 ): Promise<StockImage[]> {
-  const chain = [searchUnsplash, searchPexels, searchPixabay, searchWikimediaCommons];
+  const chain = [searchUnsplash, searchWikimediaCommons];
   for (const provider of chain) {
     const results = await provider(query, opts);
     if (results.length > 0) return results;
@@ -303,9 +206,13 @@ export async function searchStockImages(
 
 /** Best-effort: pick one stock photo for a query. */
 export async function pickStockImage(query: string): Promise<StockImage | null> {
-  const results = await searchStockImages(query, {
+  const portrait = await searchStockImages(query, {
     perPage: 1,
     orientation: "portrait",
   });
-  return results[0] ?? null;
+  if (portrait[0]) return portrait[0];
+  // Some providers (e.g. Wikimedia Commons) may have no portrait matches for
+  // a query; accept any orientation since slides crop with object-fit: cover.
+  const any = await searchStockImages(query, { perPage: 1 });
+  return any[0] ?? null;
 }
