@@ -25,7 +25,7 @@ import { PLAN_LABELS, TOPUP_PACKS, type PlanStatus, type TopupPack } from "@/lib
 export const metadata: Metadata = {
   title: "Pricing — Carouzo",
   description:
-    "Free AI carousel maker with affordable paid plans. Pick Monthly, Yearly or Lifetime — every plan unlocks the full editor and watermark-free export. Top up extra AI credits anytime.",
+    "Free AI carousel maker with affordable paid plans. Pick Monthly, Yearly or Lifetime — every plan unlocks the full editor and watermark-free export. Top up extra AI credits on any paid plan.",
 };
 
 const FREE_FEATURES = [
@@ -92,6 +92,7 @@ export default async function PricingPage() {
   const availableTopups: TopupPack[] = TOPUP_PACKS.filter((p) =>
     Boolean(topupProductId(p.id))
   );
+  const hasActivePlan = Boolean(planStatus?.subscriptionActive);
 
   const monthlyNum = parsePrice(monthlyPriceText());
   const yearlyNum = parsePrice(yearlyPriceText());
@@ -404,15 +405,17 @@ export default async function PricingPage() {
               <p className="mx-auto mt-2 max-w-xl text-[13.5px] leading-relaxed text-app-muted">
                 Top up when you run out before your monthly credits reset.
                 Top-up credits stack on top of your plan, never expire, and are
-                used after your monthly credits.
+                used after your monthly credits. Top-ups are available on
+                Monthly, Yearly and Lifetime plans.
               </p>
-              {planStatus && planStatus.topupCredits > 0 && (
+              {hasActivePlan && planStatus && planStatus.topupCredits > 0 && (
                 <p className="mx-auto mt-4 w-fit rounded-full border border-app-border bg-app-soft px-3.5 py-1.5 text-[12px] font-semibold text-app-text">
                   Your top-up balance:{" "}
                   {planStatus.topupCredits.toLocaleString()} credits
                 </p>
               )}
             </div>
+            {hasActivePlan ? (
             <div className="mt-8 grid gap-4 sm:grid-cols-3">
               {availableTopups.map((p) => (
                 <div
@@ -441,9 +444,20 @@ export default async function PricingPage() {
                 </div>
               ))}
             </div>
+            ) : (
+              <div className="mx-auto mt-8 max-w-xl rounded-2xl border border-app-border bg-app-panel px-5 py-5 text-center">
+                <p className="text-[13px] font-semibold text-app-text">
+                  Top-up packs are available on active paid plans.
+                </p>
+                <p className="mt-1 text-[12px] leading-relaxed text-app-muted">
+                  Choose Monthly, Yearly or Lifetime above to unlock extra
+                  credits whenever you run out.
+                </p>
+              </div>
+            )}
             <p className="mt-4 text-center text-[11.5px] text-app-faint">
-              Top-up credits never expire · non-refundable · no subscription
-              required.
+              Top-up credits never expire · non-refundable · available on active
+              plans.
             </p>
           </section>
         )}

@@ -205,20 +205,34 @@ export function AiPanel({
         outOfCredits ? (
           <p className="rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-[12px] leading-snug text-red-500">
             You&apos;ve used all your AI credits.{" "}
-            <Link
-              href="/pricing#topups"
-              className="font-semibold underline underline-offset-2"
-            >
-              Top up credits
-            </Link>{" "}
-            or{" "}
-            <Link
-              href="/pricing"
-              className="font-semibold underline underline-offset-2"
-            >
-              upgrade your plan
-            </Link>{" "}
-            to keep going.
+            {status.subscriptionActive ? (
+              <>
+                <Link
+                  href="/pricing#topups"
+                  className="font-semibold underline underline-offset-2"
+                >
+                  Top up credits
+                </Link>{" "}
+                or{" "}
+                <Link
+                  href="/pricing"
+                  className="font-semibold underline underline-offset-2"
+                >
+                  upgrade your plan
+                </Link>{" "}
+                to keep going.
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/pricing"
+                  className="font-semibold underline underline-offset-2"
+                >
+                  Upgrade your plan
+                </Link>{" "}
+                to keep going.
+              </>
+            )}
           </p>
         ) : (
           <p className="text-[11px] leading-snug text-app-faint">

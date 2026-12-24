@@ -75,6 +75,17 @@ export async function POST(req: Request) {
     return apiError(400, "bad_request", "Unknown plan.");
   }
 
+  if (pack) {
+    const current = await getUserPlan(auth.db, auth.userId);
+    if (!current.subscriptionActive) {
+      return apiError(
+        403,
+        "plan_required",
+        "Top-up packs are only available on an active paid plan. Upgrade your plan to add extra credits."
+      );
+    }
+  }
+
   if (plan) {
     const current = await getUserPlan(auth.db, auth.userId);
     if (current.subscriptionActive) {

@@ -53,12 +53,14 @@ export function PlanBar() {
           )}
         </p>
         <div className="flex flex-wrap items-center gap-3">
-          <Link
-            href="/pricing#topups"
-            className="text-[12px] font-semibold text-app-muted underline-offset-2 transition hover:text-app-text hover:underline"
-          >
-            Top up credits
-          </Link>
+          {isPaid && (
+            <Link
+              href="/pricing#topups"
+              className="text-[12px] font-semibold text-app-muted underline-offset-2 transition hover:text-app-text hover:underline"
+            >
+              Top up credits
+            </Link>
+          )}
           {status.plan === "lifetime" ? null : isPaid ? (
             <Link
               href="/api/billing/portal"
@@ -96,7 +98,7 @@ export function PlanBar() {
             : total === 0
               ? isPaid
                 ? "You've used all AI credits for this month — top up credits or wait until the 1st."
-                : "You've used all AI credits for this month — top up, upgrade, or wait until the 1st."
+                : "You've used all AI credits for this month — upgrade or wait until the 1st."
               : `${status.used.toLocaleString()} used this month — credits reset on the 1st.`}
       </p>
     </div>

@@ -807,20 +807,34 @@ export function GenerateForm() {
                     {outOfCredits ? (
                       <p className="text-[12px] leading-relaxed text-app-text">
                         You&apos;ve used all your AI credits.{" "}
-                        <Link
-                          href="/pricing#topups"
-                          className="font-semibold underline underline-offset-2"
-                        >
-                          Top up credits
-                        </Link>{" "}
-                        or{" "}
-                        <Link
-                          href="/pricing"
-                          className="font-semibold underline underline-offset-2"
-                        >
-                          upgrade your plan
-                        </Link>
-                        .
+                        {planStatus.subscriptionActive ? (
+                          <>
+                            <Link
+                              href="/pricing#topups"
+                              className="font-semibold underline underline-offset-2"
+                            >
+                              Top up credits
+                            </Link>{" "}
+                            or{" "}
+                            <Link
+                              href="/pricing"
+                              className="font-semibold underline underline-offset-2"
+                            >
+                              upgrade your plan
+                            </Link>
+                            .
+                          </>
+                        ) : (
+                          <>
+                            <Link
+                              href="/pricing"
+                              className="font-semibold underline underline-offset-2"
+                            >
+                              Upgrade your plan
+                            </Link>{" "}
+                            to keep going.
+                          </>
+                        )}
                       </p>
                     ) : (
                       <>
