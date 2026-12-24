@@ -109,7 +109,7 @@ const FEATURES = [
   {
     icon: Download,
     title: "Export ready to post",
-    body: "Full-resolution 1080px PNGs zipped for Instagram, TikTok, Facebook, Threads and Pinterest, or a single PDF document for LinkedIn. No watermarks.",
+    body: "Full-resolution 1080px PNGs zipped for Instagram, TikTok, Facebook, Threads and Pinterest, or a single PDF document for LinkedIn. Free exports include a Carouzo watermark; paid plans remove it.",
   },
 ];
 

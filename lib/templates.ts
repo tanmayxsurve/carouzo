@@ -716,7 +716,7 @@ const CATEGORY_SAMPLES: Record<TemplateCategoryId, CategorySample> = {
           "30 templates across 10 categories",
           "Platform-ready sizes for every feed",
           "Inline editing right on the canvas",
-          "PNG and PDF export with no watermark",
+          "PNG and PDF export ready to post",
         ],
       },
       {

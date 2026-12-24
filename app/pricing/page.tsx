@@ -25,19 +25,20 @@ import { PLAN_LABELS, TOPUP_PACKS, type PlanStatus, type TopupPack } from "@/lib
 export const metadata: Metadata = {
   title: "Pricing — Carouzo",
   description:
-    "Free AI carousel maker with affordable paid plans. Pick Monthly, Yearly or Lifetime — every plan unlocks the full editor and watermark-free export. Top up extra AI credits on any paid plan.",
+    "Free AI carousel maker with affordable paid plans. Pick Monthly, Yearly or Lifetime for watermark-free PNG and PDF export. Top up extra AI credits on any paid plan.",
 };
 
 const FREE_FEATURES = [
   "10 AI credits / month",
   "All 30 templates & 16 palettes",
   "Brand kit (name, handle, logo)",
-  "PNG zip & PDF export",
+  "PNG zip & PDF export (watermarked)",
   "Cloud saving + sync",
 ];
 
 const PAID_FEATURES = [
   "Everything in Free",
+  "Watermark-free PNG zip & PDF export",
   "60 AI credits / month",
   "Priority generation speed",
   "Early access to new templates",
@@ -173,8 +174,9 @@ export default async function PricingPage() {
             Simple pricing
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-[14.5px] leading-relaxed text-app-muted">
-            Start free — no card required. Every paid plan unlocks the full
-            editor, every template and watermark-free export.
+            Start free — no card required. Free exports include a Carouzo
+            watermark; every paid plan removes it and adds 60 AI credits a
+            month.
           </p>
         </div>
 

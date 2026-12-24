@@ -5,6 +5,7 @@ import { getDimensions, getFonts, getTextScale, type Deck, type Slide } from "@/
 import { getTemplate } from "@/lib/templates";
 import type { EditableField, SlideCtx } from "./shared";
 import { CarouselTemplate } from "./templates/CarouselTemplate";
+import { ExportWatermark } from "./Watermark";
 
 export function SlideCanvas({
   deck,
@@ -13,6 +14,7 @@ export function SlideCanvas({
   total,
   editable,
   onCommit,
+  watermark,
 }: {
   deck: Deck;
   slide: Slide;
@@ -20,6 +22,7 @@ export function SlideCanvas({
   total: number;
   editable?: boolean;
   onCommit?: (field: EditableField, value: string) => void;
+  watermark?: boolean;
 }) {
   const { w, h } = getDimensions(deck.aspect);
   const fonts = getFonts(deck.fontPairId);
@@ -54,6 +57,7 @@ export function SlideCanvas({
       } as CSSProperties}
     >
       <CarouselTemplate ctx={ctx} template={template} />
+      {watermark && <ExportWatermark />}
     </div>
   );
 }

@@ -20,6 +20,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { AuthUserButton } from "@/components/AuthControls";
 import { useAppConfig } from "@/components/AppConfig";
 import { useDeckStore } from "@/lib/store";
+import { useLivePlanStatus, usePlanStore } from "@/lib/plan-store";
 import { CreditBadge } from "./CreditBadge";
 import { SharePanel } from "./SharePanel";
 import {
@@ -56,6 +57,8 @@ import { PreviewModal } from "./PreviewModal";
 
 export function Editor({ deckId }: { deckId: string }) {
   const { authEnabled } = useAppConfig();
+  const { status: planStatus } = useLivePlanStatus();
+  const refreshPlan = usePlanStore((s) => s.refresh);
   const hydrated = useDeckStore((s) => s.hydrated);
   const deck = useDeckStore((s) => s.decks[deckId]);
   const pastLen = useDeckStore((s) => s.past.length);
@@ -244,8 +247,18 @@ export function Editor({ deckId }: { deckId: string }) {
       setExportState({ kind, progress });
     onProgress({ current: 0, total, label: "Preparing export…" });
     try {
-      if (kind === "png") await exportDeckAsPngZip(deck, onProgress);
-      else await exportDeckAsPdf(deck, onProgress);
+      // Refresh plan status at export time; default to watermark unless an
+      // active paid plan is confirmed (fail closed for free/offline users).
+      if (authEnabled) await refreshPlan();
+      const isPaid =
+        authEnabled &&
+        usePlanStore.getState().status?.subscriptionActive === true;
+      const watermark = !isPaid;
+      if (kind === "png") {
+        await exportDeckAsPngZip(deck, onProgress, watermark);
+      } else {
+        await exportDeckAsPdf(deck, onProgress, watermark);
+      }
       setToast(kind === "png" ? "PNG zip downloaded" : "PDF downloaded");
     } catch (err) {
       console.error(err);
@@ -393,8 +406,11 @@ export function Editor({ deckId }: { deckId: string }) {
                     onClick={() => runExport("pdf")}
                   />
                   <p className="px-3 pb-2 pt-1.5 text-[11px] leading-snug text-app-faint">
-                    {platformInfo.hint} Everything is rendered in your browser at full
-                    resolution.
+                    {planStatus?.subscriptionActive
+                      ? "Watermark-free export on your paid plan."
+                      : "Free plan exports include a Carouzo watermark."}{" "}
+                    {platformInfo.hint} Everything is rendered in your browser at
+                    full resolution.
                   </p>
                 </div>
               </>

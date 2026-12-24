@@ -95,7 +95,7 @@ npm run cf:deploy
 - [ ] Sign up → lands in `/editor`, can generate a carousel
 - [ ] Save a deck → edit → reload → still there (D1)
 - [ ] Upload a logo → reload → still there (R2)
-- [ ] Export PNG zip + PDF matches the preview with self-hosted fonts
+- [ ] Export PNG zip + PDF matches the preview with self-hosted fonts (free plan adds a Carouzo watermark; paid plans export watermark-free)
 - [ ] `/robots.txt`, `/sitemap.xml`, `/llms.txt`, `/privacy`, `/terms`, 404 page work
 - [ ] Response headers include `X-Content-Type-Options: nosniff` etc.
 - [ ] Google search console + Bing webmaster verify the domain; submit sitemap

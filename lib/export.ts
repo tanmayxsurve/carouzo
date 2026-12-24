@@ -76,10 +76,15 @@ function restoreAuthoredSizes(cloned: Node): void {
   cloned.removeAttribute(EXPORT_HEIGHT_ATTR);
 }
 
-/** Renders one slide offscreen at full resolution and returns a PNG data URL. */
+/**
+ * Renders one slide offscreen at full resolution and returns a PNG data URL.
+ * `watermark` defaults to true so free-plan exports stay watermarked unless a
+ * caller explicitly confirms an active paid plan.
+ */
 export async function renderSlideToPng(
   deck: Deck,
-  index: number
+  index: number,
+  watermark = true
 ): Promise<string> {
   const { w, h } = getDimensions(deck.aspect);
   const slide = deck.slides[index];
@@ -97,6 +102,7 @@ export async function renderSlideToPng(
         slide,
         index,
         total: deck.slides.length,
+        watermark,
       })
     );
     await nextFrame();
@@ -152,7 +158,8 @@ export function downloadBlob(blob: Blob, filename: string): void {
 
 export async function exportDeckAsPngZip(
   deck: Deck,
-  onProgress?: (p: ExportProgress) => void
+  onProgress?: (p: ExportProgress) => void,
+  watermark = true
 ): Promise<void> {
   const zip = new JSZip();
   const folder = zip.folder(slugify(deck.title)) ?? zip;
@@ -161,7 +168,7 @@ export async function exportDeckAsPngZip(
 
   for (let i = 0; i < total; i++) {
     onProgress?.({ current: i, total, label: `Rendering slide ${i + 1} of ${total}…` });
-    const dataUrl = await renderSlideToPng(deck, i);
+    const dataUrl = await renderSlideToPng(deck, i, watermark);
     folder.file(
       `${String(i + 1).padStart(pad, "0")}-slide.png`,
       dataUrlToBlob(dataUrl)
@@ -174,7 +181,8 @@ export async function exportDeckAsPngZip(
 
 export async function exportDeckAsPdf(
   deck: Deck,
-  onProgress?: (p: ExportProgress) => void
+  onProgress?: (p: ExportProgress) => void,
+  watermark = true
 ): Promise<void> {
   const { w, h } = getDimensions(deck.aspect);
   const orientation = w > h ? "landscape" : "portrait";
@@ -188,7 +196,7 @@ export async function exportDeckAsPdf(
 
   for (let i = 0; i < total; i++) {
     onProgress?.({ current: i, total, label: `Rendering slide ${i + 1} of ${total}…` });
-    const dataUrl = await renderSlideToPng(deck, i);
+    const dataUrl = await renderSlideToPng(deck, i, watermark);
     if (i > 0) pdf.addPage([w, h], orientation);
     pdf.addImage(dataUrl, "PNG", 0, 0, w, h, undefined, "FAST");
   }
